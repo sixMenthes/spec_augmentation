@@ -6,7 +6,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 
-#Source: https://github.com/mashaan14/VisionTransformer-MNIST/blob/main/VisionTransformer_MNIST.ipynb
+
 
 
 
@@ -119,6 +119,6 @@ class VisionTransformer(nn.Module):
         # Perform classification prediction
         cls = x[0]
         out = self.mlp_head(cls)
-        out = F.sigmoid(out)
+        out = F.softmax(out)
 
         return out
