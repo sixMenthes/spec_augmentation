@@ -1,6 +1,6 @@
 Randomly sampled Mel-spectrograms with attention map. The audio signal strength is shown in green. The attention map is show in colors ranging from black to red. High attention areas are shown in black, low attention area in red.
 
-Results obtained on the test sample of 750 speakers from the common.
+Results obtained from 50 different speaker of the validation dataset. The ViT was trained on 41 hours of audio recording of 750 speakers from the common voice dataset. No data cleaning before training. Training profile is profided.
 
 """
 ------- ViT hyper-parameters -------
