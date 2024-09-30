@@ -101,10 +101,18 @@ For the second part of our project, and after having assessed if our model perfo
 
 Specifically, we wish to examine the reasons why our model made the decision to classify a given speaker as belonging to a particular nationality. To accomplish this task, analysing the false-positives that arose during the testing procedure seems promising. If we manage to correlate a false-positive with a categorical value in the linguistic feature's distribution, we might confirm that our model indeed classified the speakers according to the linguistic queues of their spectrograms. Moreover, a careful examination of the heat maps on the spectrograms will also be of great value to assess what parts of the speech were most relevant to perform this classification. We suspect that the respective frequencies of the vowel formants 1 and 2 might be decisive.
 
-Thus, more broadly, we might be able to cross-reference the nationality-based classification with the linguistic-feature-based one, and find  correlation patterns that will shed light on the characteristics of Nigerian accented English speech. 
+Thus, more broadly, we might be able to cross-reference the nationality-based classification with the linguistic-feature-based one, and find correlation patterns that will shed light on the characteristics of Nigerian accented English speech. 
 
 \subsection{Linguistic Features}
 
+As previously announced, our work concerns the English language and especially African-accented speech. As speakers, everyone possesses an accent. Our will here is to compare accented speeches from several countries on the African continent, such as Nigerian accented speech (more precision on the section \ref{Dataset}), which are understudies in the Speech Processing field. 
+Some linguistic features appearing in the paper \textit{East and southern African English accents} \citep{bobda2001east} are very relevant for our purposes : the restructuring of STRUT vowel, the restructuring of NURSE vowel, and the restructuring of TRAP vowel. 
+
+> Comparison of vowel spaces in english across eastern african countries
+
+Calculations from formants measurements -> VSA (vowel space area), calculation of the area of the acoustic space occupied by vowels
+Might add some temporal features if we are able to do so, like word nal stop closure duration or voice onset time  -> article about accents (“A Study of Temporal Features and Frequency Characteristics in American English Foreign Accent”)
+spectral features, time-domain features (like Average word spacing) -> can probably be observed visually from the neural network outputs
 
 
 \subsection{Model Type}
