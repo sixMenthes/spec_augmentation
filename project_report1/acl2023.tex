@@ -1,0 +1,210 @@
+% This must be in the first 5 lines to tell arXiv to use pdfLaTeX, which is strongly recommended.
+\pdfoutput=1
+% In particular, the hyperref package requires pdfLaTeX in order to break URLs across lines.
+
+\documentclass[11pt]{article}
+
+% Remove the "review" option to generate the final version.
+\usepackage[review]{ACL2023}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+% For Vietnamese characters
+% \usepackage[T5]{fontenc}
+% See https://www.latex-project.org/help/documentation/encguide.pdf for other character sets
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% This is not strictly necessary, and may be commented out.
+% However, it will improve the layout of the manuscript,
+% and will typically save some space.
+\usepackage{microtype}
+
+% This is also not strictly necessary, and may be commented out.
+% However, it will improve the aesthetics of text in
+% the typewriter font.
+\usepackage{inconsolata}
+\usepackage{graphicx}
+
+% If the title and author information does not fit in the area allocated, uncomment the following
+%
+%\setlength\titlebox{<dim>}
+%
+% and set <dim> to something 5cm or larger.
+
+\title{- Title -}
+
+% Author information can be set in various styles:
+% For several authors from the same institution:
+% \author{Author 1 \and ... \and Author n \\
+%         Address line \\ ... \\ Address line}
+% if the names do not fit well on one line use
+%         Author 1 \\ {\bf Author 2} \\ ... \\ {\bf Author n} \\
+
+% To start a seperate ``row'' of authors use \AND, as in
+\author{Arthur Pedrini \\ arthur.pedrini1@etu.univ-lorraine.fr
+        \AND
+        Camille Lavigne \\ Address line \And
+        Elise Soenen \\ Address line \And
+        Ke Yan \\ Address line \And
+        Leonardo Melis \\ Address line \And
+        Muhammad Tayyab \\ Address line \And         
+        Shayan Shariff \\ Address line \And
+        Van Khoa BUI \\ Address line \And
+        Xiaochun Liang \\ Address line }
+
+\begin{document}
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% ABSTRACT %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{abstract}
+
+
+
+
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% INTRO %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Introduction}
+
+AI explainability based on linguistic features in speech processing. Lack of research. Link theoretical linguistic and applied machine learning.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% ETHICS %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Ethical Statement}
+
+
+% To make a quote:
+
+%\begin{quote}
+%\begin{verbatim}
+%\usepackage{ACL2023}
+%\end{verbatim}
+%\end{quote}
+
+%%%%%%%%%%%%%%%%%%%%% LINGUISTIC FEATURES %%%%%%%%%%%%%%%%%%%%%
+
+\section{Linguistic Features}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% DATASET %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Dataset}
+
+
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{| p{3cm}||p{3cm}|p{3cm}|p{3cm}  |}
+ \hline
+ \multicolumn{4}{|c|}{Datasets list} \\
+ \hline
+ & Sample size&Time of recording&Usefulness for the project\\
+ \hline
+  AfriSpeech-200& 67,577 clips from 2,463 unique speakers&200 hours  &   Pan-African English speech\\
+  \hline
+ Mozilla Common Voices&   19,710 voices& 1,158 hours&Large dataset, Multilingual\\
+ \hline
+ VoxCeleb 2 &6,112 celebrities& /&  Accent analysis\\
+ \hline
+ AMI&/& /&  /\\
+ \hline
+ ISCI&   /& /&/\\
+ \hline
+\end{tabular}
+    }
+    \caption{Datasets Resume Table}
+    \label{tab:dataset_table}
+
+
+If we use a ViT classifier we need a tagged dataset and we need to think about the outputs of the classifier. 
+AfriSpeech-200 is the dataset the team of article nº2 built. It consists of 200 hours of african accented speech, from which 140 are nigerian. I don’t think this is enough to train a model, so we should complete this dataset with other english accents (african or not) or think about fine-tuning the model. 
+
+
+%\subsection{}
+
+%\footnote{This is a footnote.}
+
+% How to refer to a given Table~\ref{tab:accents} 
+
+% how to include URL -> \url{https://aclweb.org/anthology/anthology.bib.gz}.
+
+% Refer to a section -> Section~\ref{sec:bibtex} 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% METHOD %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Method}
+
+- Building a ViT-DNN classifier
+- training on a curated and diverse dataset (diversity with speakers of different countries in the most equal proportions we can manage: american, english, scottish, indian, african… .) + For this part, we can also try different dataset curation algorithms -offline-. 
+- For the output heads and the labels, can tag each recording with the uttered speech. 
+- Hence, as Camille suggested, if the DNN knows that speaker λ of english background uttered the vowel /a/, but also did the speaker β of nigerian background, it will have a broader representation of what that vowel might correspond to in terms of formants and frequencies.
+
++ with JEST
+
+I think it would also be profitable to have the speakers labeled with quantifiable linguistic categories extracted with the methods Mélanie Lancien proposed. 
+To summarize the categories (can you think of more? ):
+- The set of countries of origin.
+- The set of graphemes uttered.
+- The set of categorical linguistic variables we might have found.
+
+Then, as a test set we can use part of the pan-african speech library at least, and see how good the DNN performs. At this point, false-positives and/or false-negatives might arise, in which case they will get our utmost attention. We will check: 
+Why was this speaker of background \α\ classified as a speaker of background \β\? This means checking the attention maps on the spectrograms of the misclassified speaker (on the one hand) and an archetype/average of the class he was assigned to. 
+Do they correlate based on linguistic features? If this is the case, can we correlate that to the categorical linguistic variables we defined? Example: what is the average vowel space of the country this speaker was assigned to, what is the vowel space of the speaker that was assigned ?
+This task subdivides hence into 2 other tasks. First is to manually check some examples and check the attention maps of the ViT-DNN. Second is to use this kind of metrics to define the average vowel spaces of a whole class of speakers (country of origin):
+
+
+\subsection{Model Type}
+
+\subsection{Model Architecture}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.1\linewidth]{images/img9.jpg}
+    \caption{Pipeline of the VIT model}
+    \label{fig:pipeline_model}
+\end{figure}
+
+\subsection{Explainabilty}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% FIRST RESULTS? %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%\section{First Results}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% ECO COST %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Ecological cost considerations}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% CONCLUSION %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Conclusion}
+
+- where are we going next
+- challenges
+- what is it useful for, what's good about it
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% REFERENCES %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Entries for the entire Anthology, followed by custom entries
+\bibliography{References}
+\bibliographystyle{acl_natbib}
+
+%\appendix
+
+%\section{Example Appendix}
+%\label{sec:appendix}
+
+% Something to put here?.
+
+\end{document}
