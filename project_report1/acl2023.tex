@@ -49,14 +49,14 @@
 % To start a seperate ``row'' of authors use \AND, as in
 \author{Arthur Pedrini \\ arthur.pedrini1@etu.univ-lorraine.fr
         \AND
-        Camille Lavigne \\ camille.lavigne7@etu.univ-lorraine.fr \And
-        Elise Soenen \\ elise.soenen1@etu.univ-lorraine.fr \And
+        Camille Lavigne \\ Address line \And
+        Elise Soenen \\ Address line \And
         Ke Yan \\ Address line \And
-        Leonardo Melis \\ leonardo.melis2@etu.univ-lorraine.fr \And
+        Leonardo Melis \\ Address line \And
         Muhammad Tayyab \\ Address line \And         
-        Shayan Shariff \\ shayan-ahmed.shariff6@etu.univ-lorraine.fr \And
+        Shayan Shariff \\ Address line \And
         Van Khoa BUI \\ Address line \And
-        Xiaochun Liang \\ xiaochun.liang9@etu.univ-lorraine.fr }
+        Xiaochun Liang \\ Address line }
 
 \begin{document}
 \maketitle
@@ -74,11 +74,65 @@
 
 \section{Introduction}
 
+Speaker recognition systems might be a source of unease and 
+research have been pointed out as a source of 
+
 AI explainability based on linguistic features in speech processing. Lack of research. Link theoretical linguistic and applied machine learning.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% METHOD %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Methodology}
+
+The first part of the project aims to build a Vision Transformers Deep Neural Network classifier that should take the Mel Spectrogram of an utterance as an input and classify it according to the speaker's nationality. We will also implement in the architecture of the model an algorithm to backpropagate the gradient of a target class to the input layer, and highlight accordingly the image regions that most influenced the decision. 
+
+For such a model's performance to be satisfactory when dealing with speech data of an under-represented English accent, not only our training dataset has to be large, but also diverse enough. Indeed, it has been noted that speech recognition models under-perform when confronted with data sampled from minority populations. 
+
+Thus, after having designed the framework that implements a CAM technique on a ViT, the core steps of our procedure will be: 
+
+\begin{enumerate}
+    \item Curating an appropriate dataset that ensures the representation of a variety of English accents and preprocessing it so that each recording bears a similar sound quality 
+    \item Labeling each of the utterances with multiple quantitative linguistic features, such as the presence of a set of phonemes, the Average Vowel Space of a set of vowels, or the fundamental frequency
+    \item Model training and general evaluation (whose method has yet to be determined)
+    \item Fine-tuning the model with part of the Afri-Speech dataset so as to ensure that it performs correctly under these conditions
+    \item And finally, we wish to evaluate it with the rest of the Afri-Speech dataset to conduct our linguistic study.
+\end{enumerate}
+
+For the second part of our project, and after having assessed if our model performs correctly on the Afri-Speech dataset, we will conduct research on the classification of the utterances according to the speakers origin. 
+
+Specifically, we wish to examine the reasons why our model made the decision to classify a given speaker as belonging to a particular nationality. To accomplish this task, analysing the false-positives that arose during the testing procedure seems promising. If we manage to correlate a false-positive with a categorical value in the linguistic feature's distribution, we might confirm that our model indeed classified the speakers according to the linguistic queues of their spectrograms. Moreover, a careful examination of the heat maps on the spectrograms will also be of great value to assess what parts of the speech were most relevant to perform this classification. We suspect that the respective frequencies of the vowel formants 1 and 2 might be decisive.
+
+Thus, more broadly, we might be able to cross-reference the nationality-based classification with the linguistic-feature-based one, and find  correlation patterns that will shed light on the characteristics of Nigerian accented English speech. 
+
+
+\subsection{Model Type}
+
+\subsection{Model Architecture}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.1\linewidth]{images/img9.jpg}
+    \caption{Pipeline of the VIT model}
+    \label{fig:pipeline_model}
+\end{figure}
+
+\subsection{Explainabilty}
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%% ETHICS %%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \section{Ethical Statement}
+
+We need to be careful since accents are an essential part of identity, and accent classification could be seen as a form of stereotyping or essentializing people based on their way of speaking. There’s a risk of misinterpretation if the system over-generalizes linguistic groups. Also, if the model frequently produces false positives, this could lead to the wrongful association of individuals with particular regions or communities. Misclassification can reinforce stereotypes or cause harm, especially if linked to political or social tensions.
+
+This technology could also  be used for surveillance or discriminatory practices (denying job opportunities based on speech patterns).
+
+To prevent these problems, we will work toward different goals to ensure the ethics of our work. For starters we will work toward using diverse training data, as we are trying to have a broad number of different speakers so as not to misrepresent any group of people.
+
+We will invest effort as to provide answers into why the model takes a particular decision, and ensure the mitigation of any skewed predictions.
+We will work toward using labels that are neither offensive, or intrusive toward any group of people.
+
+We will ensure that the model is used ethically and work against any misuse that would cause harm.
 
 
 % To make a quote:
@@ -88,11 +142,6 @@ AI explainability based on linguistic features in speech processing. Lack of res
 %\usepackage{ACL2023}
 %\end{verbatim}
 %\end{quote}
-
-%%%%%%%%%%%%%%%%%%%%% LINGUISTIC FEATURES %%%%%%%%%%%%%%%%%%%%%
-
-\section{Linguistic Features}
-
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%% DATASET %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -137,47 +186,16 @@ AfriSpeech-200 is the dataset the team of article nº2 built. It consists of 200
 
 % Refer to a section -> Section~\ref{sec:bibtex} 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%% METHOD %%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-\section{Method}
-
-- Building a ViT-DNN classifier
-- training on a curated and diverse dataset (diversity with speakers of different countries in the most equal proportions we can manage: american, english, scottish, indian, african… .) + For this part, we can also try different dataset curation algorithms -offline-. 
-- For the output heads and the labels, can tag each recording with the uttered speech. 
-- Hence, as Camille suggested, if the DNN knows that speaker λ of english background uttered the vowel /a/, but also did the speaker β of nigerian background, it will have a broader representation of what that vowel might correspond to in terms of formants and frequencies.
-
-+ with JEST
-
-I think it would also be profitable to have the speakers labeled with quantifiable linguistic categories extracted with the methods Mélanie Lancien proposed. 
-To summarize the categories (can you think of more? ):
-- The set of countries of origin.
-- The set of graphemes uttered.
-- The set of categorical linguistic variables we might have found.
-
-Then, as a test set we can use part of the pan-african speech library at least, and see how good the DNN performs. At this point, false-positives and/or false-negatives might arise, in which case they will get our utmost attention. We will check: 
-Why was this speaker of background \α\ classified as a speaker of background \β\? This means checking the attention maps on the spectrograms of the misclassified speaker (on the one hand) and an archetype/average of the class he was assigned to. 
-Do they correlate based on linguistic features? If this is the case, can we correlate that to the categorical linguistic variables we defined? Example: what is the average vowel space of the country this speaker was assigned to, what is the vowel space of the speaker that was assigned ?
-This task subdivides hence into 2 other tasks. First is to manually check some examples and check the attention maps of the ViT-DNN. Second is to use this kind of metrics to define the average vowel spaces of a whole class of speakers (country of origin):
-
-
-\subsection{Model Type}
-
-\subsection{Model Architecture}
-
-\begin{figure}[h]
-    \centering
-    \includegraphics[width=1.1\linewidth]{images/img9.jpg}
-    \caption{Pipeline of the VIT model}
-    \label{fig:pipeline_model}
-\end{figure}
-
-\subsection{Explainabilty}
-
-\subsection{Ecological Costs}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%% FIRST RESULTS? %%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %\section{First Results}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% ECO COST %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Ecological cost considerations}
+
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%% CONCLUSION %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -203,3 +221,4 @@ This task subdivides hence into 2 other tasks. First is to manually check some e
 % Something to put here?.
 
 \end{document}
+
