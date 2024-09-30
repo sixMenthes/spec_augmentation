@@ -108,9 +108,7 @@ Thus, more broadly, we might be able to cross-reference the nationality-based cl
 As previously announced, our work concerns the English language and especially African-accented
 speech. As speakers, everyone possesses an accent. Our will here is to compare accented speeches 
 from several countries of the African continent, such as Nigerian accented speech (more precision 
-on the section \ref{Dataset}), which are understudies in the Speech Processing field. 
-
-
+on the section \ref{Dataset}), which are understudies in the Speech Processing field. This section has been based two main articles: \textit{A Study of Temporal Features and Frequency Characteristics in American English Foreign Accent}
 
 
 Some  appearing in the paper \textit{East and southern African English accents} 
@@ -124,13 +122,16 @@ Some of the linguistic features the authors are considering are indeed very rele
 
 Considering other acoustic features, a calculation from formants measurements such as Vowel Space Area (VSA) could a be very intersting metric. It involves the calculation of the area of the acoustic space occupied by vowels, which we intend to compute for each speaker (vowel frequency mean) and then to compare those space according to the country (or linguistic zone).
 Some time-domain features might be added too, such as Word Stop Closure Duration, Voice Onset Time, and/or Average Word Spacing, as well as some spectral features.
-As they have been proved to be very effective acoustic features able to discriminate accented speech very effectively.
+They have been proved to be very effective acoustic features able to discriminate accented speech very effectively (\citep{bobda2001east}).
 
--> article about accents 
-can probably be observed visually from the neural network outputs
-
-(“A Study of Temporal Features and Frequency Characteristics in American English Foreign Accent”)
-
+In addition, some temporal-frequency features of speech are widely used in accent classification 
+tasks. Y-ACCDIST matrices capture phonetic differences, particularly in vowel distances, while 
+feature selection methods like ANOVA and SVM-RFE help identify the most distinguishing elements 
+\cite{brown2016automatic}. Additionally, spectral features like spectrograms \cite{9183893} and
+formants, spectral envelope, duration, pitch, and place of articulation are widely used for 
+classification \cite{BENZEGHIBA2007763}. These features are often processed using machine learning
+models to improve classification accuracy and can be combined with explainability techniques 
+in neural networks to analyze and explain the causes of false-positive samples in this project.
 
 In order to effectively recognize African English accents and reduce potential bias against them, 
 it is essential to capture and understand linguistic family features, geographical characteristics, 
@@ -142,14 +143,7 @@ while incorporating these multi-faceted features into a unified framework can pr
 recognition models. Therefore, leveraging these linguistic insights is crucial for developing more 
 inclusive and unbiased accent recognition systems.
 
-In addition, some temporal-frequency features of speech are widely used in accent classification 
-tasks. Y-ACCDIST matrices capture phonetic differences, particularly in vowel distances, while 
-feature selection methods like ANOVA and SVM-RFE help identify the most distinguishing elements 
-\cite{brown2016automatic}. Additionally, spectral features like spectrograms \cite{9183893} and
-formants, spectral envelope, duration, pitch, and place of articulation are widely used for 
-classification \cite{BENZEGHIBA2007763}. These features are often processed using machine learning
-models to improve classification accuracy and can be combined with explainability techniques 
-in neural networks to analyze and explain the causes of false-positive samples in this project.
+
 
 \subsection{Model Type}
 
