@@ -7,6 +7,7 @@ from torch import nn, optim
 import charts
 import vit
 from dnn import SimpleViT
+from codecarbon import EmissionsTracker
 
 
 def build_batch(x_train_combined, y_train_combined, sample_indexes: list, batch_size):
@@ -149,6 +150,15 @@ def validation_loop(model, x_val, y_val, loss_fn, batch_size, epoch, image_heigh
 
 
 def train_vit():
+    # Code carbon tracking loop
+    tracker = EmissionsTracker(
+        project_name="guesswho",   #this allows us to keep track of the full project's usage across multiple functions
+        output_file="carbon.csv",
+        output_dir="./emissions/",
+        save_to_file=True,
+        measure_power_secs=5 #measure usage every 5 seconds
+    )
+    tracker.start()
 
     image_height = 28
     image_width = 56
@@ -214,3 +224,4 @@ def train_vit():
         charts.plot_training_losses(losses, accuracies, val_losses, val_accuracy)
 
         torch.save(model.state_dict(), f"Checkpoints/epoch_{epoch}.pt") # Save model at end of epoch
+    tracker.stop() #codecarbon stops tracking here
