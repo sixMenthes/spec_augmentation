@@ -44,7 +44,7 @@ class AttentionBlock(nn.Module):
         self.layer_norm_2 = nn.LayerNorm(embed_dim)
         self.linear = nn.Sequential(
             nn.Linear(embed_dim, hidden_dim),
-            nn.GELU(),
+            nn.GELU(), #I guess this is the learning function for the attention block ?
             nn.Dropout(dropout),
             nn.Linear(hidden_dim, embed_dim),
             nn.Dropout(dropout),
@@ -54,7 +54,7 @@ class AttentionBlock(nn.Module):
         inp_x = self.layer_norm_1(x)
         x = x + self.attn(inp_x, inp_x, inp_x)[0]
         x = x + self.linear(self.layer_norm_2(x))
-        return x
+        return x #what is x though?
 
 
 class VisionTransformer(nn.Module):

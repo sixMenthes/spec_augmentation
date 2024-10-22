@@ -6,7 +6,7 @@ from PIL import Image
 from torch import nn, optim
 import charts
 import vit
-from dnn import SimpleViT
+# from dnn import SimpleViT
 
 
 def build_batch(x_train_combined, y_train_combined, sample_indexes: list, batch_size):
@@ -142,7 +142,7 @@ def validation_loop(model, x_val, y_val, loss_fn, batch_size, epoch, image_heigh
             if count_iter % 10 == 0:
                 print(f"Validation step: {count_iter} -- Loss: {round(running_vloss / count_iter, 4)} -- Accuracy: {round(accuracy / (count_iter * batch_size * 10), 4)} -- Remaining samples: {len(sample_indexes)}")
 
-    reciproCam(model, x_val, model.patch_size, image_height, image_width, epoch)
+    reciproCam(model, x_val, model.patch_size, image_height, image_width, epoch) #what about these thou ? Where are the "reciproCam"
     reciproCam_like(model, x_val, model.patch_size, image_height, image_width, epoch)
 
     return running_vloss / (len(x_val) / batch_size), accuracy / (len(x_val) * 10)
@@ -187,7 +187,7 @@ def train_vit():
 
     x_train, y_train, x_val, y_val = build_multi_class_mnist()
 
-    loss_fn = nn.MSELoss()
+    loss_fn = nn.MSELoss() #overall learning function
     optimizer = optim.Adam(model.parameters(), lr=0.0001)
     losses = []
     accuracies = []
