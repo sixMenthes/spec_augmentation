@@ -6,7 +6,7 @@ import re
 from tqdm import tqdm
 from pydub import AudioSegment
 
-root_directory = '/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/for-mfa'
+root_directory = '/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA'
 cv_name_regex = re.compile(r"common_.+")
 afri_name_regex = re.compile(r"\w+\.wav")
 
@@ -35,8 +35,8 @@ def create_lab(path_to_wav, sentence):
 
 def process_line(line):
     try:
-        is_nigerian = (line['country'] == 'NG')
-        accent_directory = os.path.join(root_directory, 'nigerian' if is_nigerian else line['accents'])
+        is_nigerian = (line['accents'] == 'Nigerian')
+        accent_directory = os.path.join(root_directory, line['accents'])
         speaker_directory = os.path.join(accent_directory, line['client_id'])
         os.makedirs(speaker_directory, exist_ok=True)
 
@@ -62,8 +62,8 @@ def process_line(line):
         return None
 
 def organize():
-    input_csv_path = '/home/mleonard/definite_csv/undersampled/mfa/test_us_500.csv'
-    output_csv_path = '/home/mleonard/definite_csv/undersampled/mfa/test_us_500_updated.csv'
+    input_csv_path = '/home/mleonard/definite_csv/undersampled_cvafri_11_10307.csv'
+    output_csv_path = '/home/mleonard/definite_csv/undersampled_cvafri_mfa_11_10307.csv'
 
     with open(input_csv_path, 'r', encoding='utf8') as f_in:
         reader = csv.DictReader(f_in, delimiter=',')
