@@ -64,6 +64,7 @@ def process_line(line):
 def organize():
     input_csv_path = '/home/mleonard/definite_csv/undersampled_cvafri_11_10307.csv'
     output_csv_path = '/home/mleonard/definite_csv/undersampled_cvafri_mfa_11_10307.csv'
+    output_text_path = '/home/mleonard/literature.txt'
 
     with open(input_csv_path, 'r', encoding='utf8') as f_in:
         reader = csv.DictReader(f_in, delimiter=',')
@@ -81,6 +82,11 @@ def organize():
 
         for line in filter(None, results):
             writer.writerow(line)
+
+    with open(output_text_path, 'w', encoding='utf8') as l_out:
+        for line in filter(None, results):
+            l_out.write(f"{line['sentence']}\n")
+
 
 if __name__ == '__main__':
     organize()
