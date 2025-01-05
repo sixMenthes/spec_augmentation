@@ -15,11 +15,9 @@ class AudioDataset(Dataset):
       dtype='object')
 
     """
-    def __init__(self, dataset_path='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA', \
-                 csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv', \
+    def __init__(self, csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA', 
                     sample_rate=16000, augmentation=False):
         
-        self.dataset_path = dataset_path
         self.csv = csv_file
                 
         self.sample_rate = sample_rate
@@ -68,7 +66,7 @@ class AudioDataset(Dataset):
 
     def __getitem__(self, index):
         
-        file_path = os.path.join(self.dataset_path, self.walker[index][0])
+        file_path = self.walker[index][1]
         file_metadata = dict(zip(self.header[1:], self.walker[index][1:]))
  
         waveform, sr = torchaudio.load(file_path)

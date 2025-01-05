@@ -101,7 +101,7 @@ def train_vit():
     nb_epoch = 1000
     batch_size = 128
 
-    training_data = dataloader.AudioDataset(dataset_path='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA', 
+    training_data = dataloader.AudioDataset( 
                                   csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv',
                                   augmentation=True)
 
