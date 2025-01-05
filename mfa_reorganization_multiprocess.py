@@ -6,7 +6,7 @@ import re
 from tqdm import tqdm
 from pydub import AudioSegment
 
-root_directory = '/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA'
+root_directory = '/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan5'
 cv_name_regex = re.compile(r"common_.+")
 afri_name_regex = re.compile(r"\w+\.wav")
 
@@ -47,12 +47,12 @@ def process_line(line):
             new_path = os.path.join(speaker_directory, file_name)
             if not os.path.exists(new_path):
                 copy_file(line['path'], new_path)
-        else:
-            match = cv_name_regex.search(line['path'])
-            file_name = match.group(0)
-            new_path = os.path.join(speaker_directory, file_name.replace('.mp3', '.wav'))
-            if not os.path.exists(new_path):
-                convert_mp3_to_wav(line['path'], new_path)
+        # else:
+        #     match = cv_name_regex.search(line['path'])
+        #     file_name = match.group(0)
+        #     new_path = os.path.join(speaker_directory, file_name.replace('.mp3', '.wav'))
+        #     if not os.path.exists(new_path):
+        #         convert_mp3_to_wav(line['path'], new_path)
 
         create_lab(new_path, line['sentence'])
         line['path'] = new_path
@@ -63,8 +63,7 @@ def process_line(line):
 
 def organize():
     input_csv_path = '/home/mleonard/definite_csv/undersampled_cvafri_11_10307.csv'
-    output_csv_path = '/home/mleonard/definite_csv/undersampled_cvafri_mfa_11_10307.csv'
-    output_text_path = '/home/mleonard/literature.txt'
+    output_csv_path = '/home/mleonard/definite_csv/undersampled_nigeria_trying.csv'
 
     with open(input_csv_path, 'r', encoding='utf8') as f_in:
         reader = csv.DictReader(f_in, delimiter=',')
@@ -83,9 +82,7 @@ def organize():
         for line in filter(None, results):
             writer.writerow(line)
 
-    with open(output_text_path, 'w', encoding='utf8') as l_out:
-        for line in filter(None, results):
-            l_out.write(f"{line['sentence']}\n")
+
 
 
 if __name__ == '__main__':
