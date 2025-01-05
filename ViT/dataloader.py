@@ -15,8 +15,8 @@ class AudioDataset(Dataset):
       dtype='object')
 
     """
-    def __init__(self, dataset_path='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/cv/cv-corpus-19.0-2024-09-13/en/clips', \
-                 csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/both_balanced_dataset.csv', \
+    def __init__(self, dataset_path='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA', \
+                 csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv', \
                     sample_rate=16000, augmentation=False):
         
         self.dataset_path = dataset_path
