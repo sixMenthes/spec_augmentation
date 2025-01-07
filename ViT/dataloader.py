@@ -15,7 +15,7 @@ class AudioDataset(Dataset):
       dtype='object')
 
     """
-    def __init__(self, csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA', 
+    def __init__(self, csv_file='/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv', 
                     sample_rate=16000, augmentation=False):
         
         self.csv = csv_file
@@ -37,9 +37,9 @@ class AudioDataset(Dataset):
             self.header = next(walker)
             self.walker = list(walker)
 
-        self.class_labels = list(set(row[-2] for row in self.walker))  # Assuming accents are in the 2nd column
+        self.class_labels = list(set(row[-1] for row in self.walker))  # Assuming accents are in the 2nd column
         self.class_to_index = {label: idx for idx, label in enumerate(self.class_labels)}
-
+        print(self.class_labels)
     def set_augmentation(self, value=False):
         self.augmentation = False
 

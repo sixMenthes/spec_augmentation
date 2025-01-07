@@ -1,0 +1,89 @@
+from torch.utils.data import Dataset, DataLoader, Subset
+from sklearn.model_selection import train_test_split
+import torchaudio
+import torch
+import pandas as pd
+import numpy as np
+
+class AudioDataset(Dataset):
+    def __init__(self, csv_file, sample_rate=16000, augmentation=False, split="train", test_size=0.2, random_state=42):
+        """
+        :param csv_file: Path to the dataset CSV file.
+        :param sample_rate: Target sample rate for audio.
+        :param augmentation: Whether to apply data augmentation.
+        :param split: "train" or "test", determines which split to use.
+        :param test_size: Fraction of the data to use for testing.
+        :param random_state: Seed for reproducibility in train-test split.
+        """
+        self.sample_rate = sample_rate
+        self.augmentation = augmentation
+        self.split = split
+
+        self.mel_config = {
+            'sample_rate': self.sample_rate,
+            'n_fft': 1024,
+            'hop_length': 512,
+            'n_mels': 188
+        }
+        self.mel_transform = torchaudio.transforms.MelSpectrogram(**self.mel_config)
+        self.amplitude_to_db = torchaudio.transforms.AmplitudeToDB(stype='power')
+
+        # Load and split the dataset
+        df = pd.read_csv(csv_file)
+        train_df, test_df = train_test_split(df, test_size=test_size, random_state=random_state, stratify=df["accents"])
+
+        self.df = train_df if self.split == "train" else test_df
+
+        self.class_labels = sorted(self.df["accents"].unique())
+        self.class_to_index = {label: idx for idx, label in enumerate(self.class_labels)}
+
+    def specAugment(self, log_mel_spec):
+        rand_num_frame_freq = np.random.randint(0, 5)
+        if rand_num_frame_freq > 0:
+            start_frame = np.random.randint(0, 79 - rand_num_frame_freq)
+            log_mel_spec[start_frame:start_frame + rand_num_frame_freq, :] = 0
+
+        rand_num_frame_time = np.random.randint(0, 5)
+        if rand_num_frame_time > 0:
+            start_frame = np.random.randint(0, 79 - rand_num_frame_time)
+            log_mel_spec[:, start_frame: start_frame + rand_num_frame_time] = 0
+
+        return log_mel_spec
+
+    def one_hot_encode(self, class_label):
+        index = self.class_to_index[class_label]
+        one_hot = torch.nn.functional.one_hot(torch.tensor(index), num_classes=len(self.class_labels))
+        return one_hot
+
+    def __getitem__(self, index):
+        row = self.df.iloc[index]
+        file_path = row["path"]
+        waveform, sr = torchaudio.load(file_path)
+        waveform = (waveform - waveform.mean())
+
+        log_mel_spec = self.to_spec(waveform, sr)
+        if self.augmentation:
+            log_mel_spec = self.specAugment(log_mel_spec)
+
+        class_label = row["accents"]
+        one_hot_label = self.one_hot_encode(class_label)
+        return log_mel_spec, one_hot_label
+
+    def to_spec(self, waveform, sr):
+        if sr != self.sample_rate:
+            resample_fn = torchaudio.transforms.Resample(sr, self.sample_rate)
+            waveform = resample_fn(waveform)
+
+        max_length = 6 * self.sample_rate
+        if waveform.size(1) < max_length:  
+            padding = max_length - waveform.size(1)
+            waveform = torch.nn.functional.pad(waveform, (0, padding))
+        else:  
+            waveform = waveform[:, :max_length]
+        
+        mel_spec = self.mel_transform(waveform)
+        mel_spec_db = self.amplitude_to_db(mel_spec)
+        return mel_spec_db
+
+    def __len__(self):
+        return len(self.df)
