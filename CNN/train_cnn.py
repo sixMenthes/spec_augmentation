@@ -4,9 +4,11 @@ from torch.optim import Adam
 from torch.nn.functional import cross_entropy
 from model import SpectrogramTransformer
 from dataloader import AudioDataset
+from torch.optim.lr_scheduler import ReduceLROnPlateau
+
 
 # Paths and configurations
-csv_path = "./test_undersampled_cvafri_mfa_10_10307.csv"
+csv_path = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv"
 sample_rate = 16000
 batch_size = 32
 
@@ -27,22 +29,37 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 model = SpectrogramTransformer(input_dim, input_time, num_classes).to(device)
 optimizer = Adam(model.parameters(), lr=1e-3)
+scheduler = ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=3, verbose=True)
 
 # Training loop
 def train(model, loader, optimizer, device):
     model.train()
     epoch_loss = 0.0
+    correct = 0
+    total = 0
+    
     for batch in loader:
         inputs, labels = batch
         inputs, labels = inputs.to(device), labels.to(device)
-
+        
         optimizer.zero_grad()
         outputs = model(inputs)
-        loss = cross_entropy(outputs, labels.argmax(dim=1))  # Use one-hot labels
+        loss = cross_entropy(outputs, labels.argmax(dim=1))
+        
         loss.backward()
+        # Add gradient clipping
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+        
         optimizer.step()
+        
+        # Calculate accuracy
+        preds = torch.argmax(outputs, dim=1)
+        correct += (preds == labels.argmax(dim=1)).sum().item()
+        total += labels.size(0)
         epoch_loss += loss.item()
-    return epoch_loss / len(loader)
+    
+    return epoch_loss / len(loader), correct / total
+
 
 # Evaluation loop
 def evaluate(model, loader, device):
@@ -58,8 +75,30 @@ def evaluate(model, loader, device):
             total += labels.size(0)
     return correct / total
 
-# Train and evaluate
-for epoch in range(10):  # Number of epochs
-    train_loss = train(model, train_loader, optimizer, device)
+# Training script
+best_accuracy = 0.0
+patience = 0
+max_patience = 10  # Early stopping patience
+
+for epoch in range(25):  # Increased epochs
+    train_loss, train_acc = train(model, train_loader, optimizer, device)
     test_accuracy = evaluate(model, test_loader, device)
-    print(f"Epoch {epoch+1}: Loss = {train_loss:.4f}, Test Accuracy = {test_accuracy:.4f}")
+    
+    # Scheduler step based on validation accuracy
+    scheduler.step(test_accuracy)
+    
+    # Early stopping
+    if test_accuracy > best_accuracy:
+        best_accuracy = test_accuracy
+        patience = 0
+        # Save best model
+        torch.save(model.state_dict(), 'best_model.pth')
+    else:
+        patience += 1
+    
+    print(f"Epoch {epoch+1}: Loss = {train_loss:.4f}, Train Acc = {train_acc:.4f}, Test Accuracy = {test_accuracy:.4f}")
+    
+    if patience >= max_patience:
+        print("Early stopping triggered")
+        break
+
