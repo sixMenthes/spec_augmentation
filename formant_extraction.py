@@ -5,6 +5,7 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import torch
 import csv
+import pandas as pd
 
 """
 IMO the best is to iterate over the csv with the audio paths and check for the TextGrid files on a separate folder. 
@@ -57,7 +58,7 @@ def formant_range(start, stop, formants, label):
 
 
 # Helper function to process a single TextGrid file
-def process_textgrid_file(snd_file, tg_file):
+def process_textgrid_file(snd_path, tg_path, file_name, speaker_name):
 
     location_results = dict()
     bandwidth_results = dict()    
@@ -65,12 +66,12 @@ def process_textgrid_file(snd_file, tg_file):
     failed_intervals = 0
     processed_intervals = 0
 
-    if not os.path.exists(snd_file):
-        logging.warning(f"Sound file {snd_file} does not exist. Skipping.")
+    if not os.path.exists(snd_path):
+        logging.warning(f"Sound file {snd_path} does not exist. Skipping.")
         return bandwidth_results, location_results, failed_intervals, processed_intervals
 
     try:
-        tg = textgrid.openTextgrid(tg_file, includeEmptyIntervals=True)
+        tg = textgrid.openTextgrid(tg_path, includeEmptyIntervals=True)
         word_tier = tg.getTier(tg.tierNames[0]) # Get the word tier
         seg_tier = tg.getTier(tg.tierNames[1]) # Get the segment tier
 
@@ -80,12 +81,7 @@ def process_textgrid_file(snd_file, tg_file):
                 intv_dur = stop - start
 
         # Read the sound file
-        snd = psm.Sound(snd_file)
-
-        # Get the pitch object
-        # pitch = snd.to_pitch_ac(time_step=None, pitch_floor=75.0, pitch_ceiling=500.0)
-        # f0s = pitch.selected_array["frequency"]
-        # times = pitch.xs()
+        snd = psm.Sound(snd_path)
 
         # Get the formant object
         formants = snd.to_formant_burg(time_step = None, max_number_of_formants = 5)
@@ -117,9 +113,57 @@ def process_textgrid_file(snd_file, tg_file):
                 failed_intervals += 1
 
     except Exception as e:
-        logging.error(f"Error processing {tg_file}: {e}")
+        logging.error(f"Error processing {tg_path}: {e}")
 
-    return bandwidth_results, location_results, failed_intervals, processed_intervals
+    return bandwidth_results, location_results, failed_intervals, processed_intervals, file_name, speaker_name
+
+
+def calculate_vowel_space(data_array, output_csv):
+    """
+    Calculate vowel space for the speaker, sample, and save results to CSV.
+    """
+    records = []
+    vowel_space = {}
+
+    for fispelt in data_array:
+        file_name, speaker_id, lt_dict = fispelt
+
+        for interval, values in lt_dict.items():
+            if all(k in values for k in ['f1', 'f2']):
+                records.append({
+                    'speaker': speaker_id,
+                    'sample_id': file_name,
+                    'start': interval[0],
+                    'stop': interval[1],
+                    'f0': values['f0'],
+                    'f1': values['f1'],
+                    'f2': values['f2'],
+                    'f3': values.get('f3', 'NA'),
+                    'f4': values.get('f4', 'NA'),
+                    'f5': values.get('f5', 'NA'),
+                    'vowel': values['vowel'],
+                    'mean_f1': 'NA',  # Placeholder
+                    'mean_f2': 'NA'   # Placeholder
+                })
+
+                # Update vowel space data
+                vowel_key = values['vowel']
+                if vowel_key not in vowel_space:
+                    vowel_space[vowel_key] = {'f1': [], 'f2': []}
+                vowel_space[vowel_key]['f1'].append(values['f1'])
+                vowel_space[vowel_key]['f2'].append(values['f2'])
+
+        # Calculate mean F1 and F2 for each vowel and update records
+        for record in records:
+            vowel = record['vowel']
+            if vowel in vowel_space:
+                record['mean_f1'] = np.mean(vowel_space[vowel]['f1'])
+                record['mean_f2'] = np.mean(vowel_space[vowel]['f2'])
+
+    # Save detailed results to CSV
+    df = pd.DataFrame(records)
+    df.to_csv(output_csv, index=False)
+    logging.info(f"Vowel space data saved to {output_csv}")
 
 def main(audio_csv_path, tg_dir, output_dir):
     # Record the start time
@@ -129,38 +173,57 @@ def main(audio_csv_path, tg_dir, output_dir):
     locations = dict()
     failed_intervals = 0
     processed_intervals = 0
-
+    all_results = []
 
     with open(audio_csv_path, "r", encoding="utf8") as f_in:
         audio_files = list(csv.DictReader(f_in))
-    
-    for line in audio_files:
 
-        audio_path = line['path']
-        speaker = line['client_id']
-        accent = line['accents']
+    # Use ProcessPoolExecutor for multi-threading
+    futures = []
+    with ProcessPoolExecutor(max_workers=4) as executor:
+        for line in audio_files:
+            audio_path = line['path']
+            speaker = line['client_id']
+            accent = line['accents']
 
-        file_name, _ = os.path.splitext(os.path.basename(audio_path))
-        alignment_path = os.path.join(tg_dir, accent, speaker, file_name + ".TextGrid" )
-        
-        bw, lt, failed, processed = process_textgrid_file(audio_path, alignment_path)
+            file_name, _ = os.path.splitext(os.path.basename(audio_path))
+            alignment_path = os.path.join(tg_dir, accent, speaker, file_name + ".TextGrid")
 
-        bandwidths['file_name'] = bw
-        locations['file_name'] = lt
-        failed_intervals += failed
-        processed_intervals += processed
-    
+            if not os.path.exists(alignment_path) or not os.path.exists(audio_path):
+                logging.warning(f"Skipping missing files: {audio_path}, {alignment_path}")
+                continue
+
+            # Submit tasks for processing
+            futures.append(executor.submit(process_textgrid_file, alignment_path, audio_path, file_name, speaker))
+
+        # Collect results as tasks complete
+        for future in as_completed(futures):
+            try:
+                bw, lt, failed, processed, file_name, speaker_name = future.result()
+                bandwidths[file_name] = bw
+                locations[file_name] = lt
+                fispelt = (file_name, speaker_name, lt)
+                all_results.append(fispelt)
+
+                failed_intervals += failed
+                processed_intervals += processed
+
+            except Exception as e:
+                logging.error(f"Error processing task: {e}")
+
+    # Save bandwidths and locations
     bw_save_path = os.path.join(output_dir, "bandwidths.pth")
-    lt_save_path = os.path.join(output_dir, "locaitons.pth")
-
+    lt_save_path = os.path.join(output_dir, "locations.pth")
     torch.save(bandwidths, bw_save_path)
     torch.save(locations, lt_save_path)
 
+    # Calculate and save vowel space
+    vowel_space_csv = os.path.join(output_dir, "vowel_space.csv")
+    calculate_vowel_space(all_results, vowel_space_csv)
 
     # Report the number of processed and failed intervals
     print(f"Number of vowel intervals successfully processed: {processed_intervals}")
     print(f"Number of vowel intervals that failed to yield an F0 value: {failed_intervals}")
-
 
     # Record the end time
     end_time = time.time()
@@ -172,5 +235,10 @@ def main(audio_csv_path, tg_dir, output_dir):
     # Print the runtime
     print(f"Runtime: {int(hours):02}:{int(minutes):02}:{seconds:.2f}")
 
+
 if __name__ == "__main__":
-    main()
+    audio_csv = "/home/mleonard/definite_csv/test_undersampled_cvafri_mfa_10_10307.csv"  # Replace with actual directory
+    textgrid_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan6/mfa_alignment" # Replace with actual directory
+    output_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7test/"  # Replace with actual directory
+
+    main(audio_csv, textgrid_dir, output_dir)
