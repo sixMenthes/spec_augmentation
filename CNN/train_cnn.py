@@ -21,10 +21,11 @@ test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num
 
 # Model, optimizer, and device setup
 input_dim = 188  # Mel frequency bins
+input_time = 186
 num_classes = len(train_dataset.class_labels)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-model = SpectrogramTransformer(input_dim, num_classes).to(device)
+model = SpectrogramTransformer(input_dim, input_time, num_classes).to(device)
 optimizer = Adam(model.parameters(), lr=1e-3)
 
 # Training loop

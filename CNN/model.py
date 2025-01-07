@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 
 class SpectrogramTransformer(nn.Module):
-    def __init__(self, input_dim, num_classes):
+    def __init__(self, input_freq, input_time, num_classes):
         super(SpectrogramTransformer, self).__init__()
         
         # Convolutional feature extractor
@@ -10,26 +10,33 @@ class SpectrogramTransformer(nn.Module):
             nn.Conv2d(1, 32, kernel_size=3, stride=1, padding=1),
             nn.BatchNorm2d(32),
             nn.ReLU(),
-            nn.MaxPool2d(2),
+            nn.MaxPool2d(2),  # Reduces both freq and time by half
 
             nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1),
             nn.BatchNorm2d(64),
             nn.ReLU(),
-            nn.MaxPool2d(2),
+            nn.MaxPool2d(2),  # Further reduction by half
         )
 
+        # Calculate the reduced dimensions after CNN layers
+        reduced_freq = input_freq // 4
+        reduced_time = input_time // 4
+        embedding_dim = 64 * reduced_freq  # Flattened frequency dimension
+
         # Transformer for sequence modeling
-        self.transformer = nn.Transformer(
-            d_model=64,  # Embedding size
-            nhead=8,     # Number of attention heads
-            num_encoder_layers=4,
-            dim_feedforward=128,
-            dropout=0.1
+        self.transformer = nn.TransformerEncoder(
+            nn.TransformerEncoderLayer(
+                d_model=embedding_dim,
+                nhead=8,
+                dim_feedforward=256,
+                dropout=0.1
+            ),
+            num_layers=4
         )
         
         # Fully connected classifier
         self.fc = nn.Sequential(
-            nn.Linear(64 * (input_dim // 4), 256),  # Adjust input_dim for pooled size
+            nn.Linear(embedding_dim, 256),
             nn.ReLU(),
             nn.Dropout(0.2),
             nn.Linear(256, num_classes)
@@ -41,13 +48,12 @@ class SpectrogramTransformer(nn.Module):
 
         # Extract features using CNN
         features = self.conv_block(x)  # Shape: (batch_size, 64, freq_bins/4, time_steps/4)
-        features = features.permute(0, 3, 1, 2)  # Shape: (batch_size, time_steps/4, 64, freq_bins/4)
 
         # Flatten frequency dimension for Transformer
-        features = features.view(batch_size, time_steps // 4, -1)  # Shape: (batch_size, seq_len, embedding_dim)
+        features = features.view(batch_size, 64 * (freq_bins // 4), -1)  # Shape: (batch_size, embedding_dim, seq_len)
 
         # Transformer expects shape (seq_len, batch_size, embedding_dim)
-        features = features.permute(1, 0, 2)
+        features = features.permute(2, 0, 1)  # Shape: (seq_len, batch_size, embedding_dim)
 
         # Pass through Transformer
         transformer_out = self.transformer(features)  # Shape: (seq_len, batch_size, embedding_dim)
