@@ -194,7 +194,7 @@ def main(audio_csv_path, tg_dir, output_dir):
                 continue
 
             # Submit tasks for processing
-            futures.append(executor.submit(process_textgrid_file, alignment_path, audio_path))
+            futures.append(executor.submit(process_textgrid_file, alignment_path, audio_path, file_name, speaker))
 
         # Collect results as tasks complete
         for future in as_completed(futures):
@@ -238,7 +238,7 @@ def main(audio_csv_path, tg_dir, output_dir):
 
 if __name__ == "__main__":
     audio_csv = "/home/mleonard/definite_csv/test_undersampled_cvafri_mfa_10_10307.csv"  # Replace with actual directory
-    textgrid_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan6/"  # Replace with actual directory
+    textgrid_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan6/mfa_alignment" # Replace with actual directory
     output_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7test/"  # Replace with actual directory
 
     main(audio_csv, textgrid_dir, output_dir)
