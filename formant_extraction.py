@@ -135,7 +135,6 @@ def calculate_vowel_space(data_array, output_csv):
                     'sample_id': file_name,
                     'start': interval[0],
                     'stop': interval[1],
-                    'f0': values['f0'],
                     'f1': values['f1'],
                     'f2': values['f2'],
                     'f3': values.get('f3', 'NA'),
@@ -194,7 +193,7 @@ def main(audio_csv_path, tg_dir, output_dir):
                 continue
 
             # Submit tasks for processing
-            futures.append(executor.submit(process_textgrid_file, alignment_path, audio_path, file_name, speaker))
+            futures.append(executor.submit(process_textgrid_file, audio_path, alignment_path, file_name, speaker))
 
         # Collect results as tasks complete
         for future in as_completed(futures):
