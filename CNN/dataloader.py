@@ -58,11 +58,13 @@ class AudioDataset(Dataset):
 
     def formantMask(self, log_mel_spec, file_path):
 
-        mel_masked_spec = log_mel_spec.clone()
         file_name, _ = os.path.splitext(os.path.basename(file_path))
 
+        if not(file_name in self.formant_dict.keys()):
+            return log_mel_spec
+        
+        mel_masked_spec = log_mel_spec.clone()
         formants = self.formant_dict[file_name]
-
         perc_masked = 0
 
         for times, bandwidths in formants:
@@ -88,7 +90,6 @@ class AudioDataset(Dataset):
 
                     if perc_masked > 0.2:
                         break
-
                     
         return mel_masked_spec
 
