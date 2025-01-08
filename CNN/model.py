@@ -30,16 +30,15 @@ class SpectrogramTransformer(nn.Module):
         )
         
         # Calculate reduced dimensions
-        reduced_freq = input_freq // 4
-        reduced_time = input_time // 4
-        embedding_dim = 128 * reduced_freq  # Using more features
+        self.reduced_freq = input_freq // 4
+        self.embedding_dim = 128 * self.reduced_freq  # Using more features
         
-        # Position encoding
-        self.pos_embedding = nn.Parameter(torch.randn(1, reduced_time, embedding_dim))
+        # Position encoding will be created dynamically in forward pass
+        self.pos_encoder = PositionalEncoding(self.embedding_dim)
         
         # Transformer with improved parameters
         encoder_layer = nn.TransformerEncoderLayer(
-            d_model=embedding_dim,
+            d_model=self.embedding_dim,
             nhead=8,
             dim_feedforward=1024,  # Increased capacity
             dropout=0.3,
@@ -50,7 +49,7 @@ class SpectrogramTransformer(nn.Module):
         
         # Improved classifier with gradual reduction
         self.fc = nn.Sequential(
-            nn.Linear(embedding_dim, 512),
+            nn.Linear(self.embedding_dim, 512),
             nn.GELU(),
             nn.Dropout(0.3),
             nn.Linear(512, 256),
@@ -60,7 +59,7 @@ class SpectrogramTransformer(nn.Module):
         )
         
         # Layer normalization for final features
-        self.layer_norm = nn.LayerNorm(embedding_dim)
+        self.layer_norm = nn.LayerNorm(self.embedding_dim)
         
     def forward(self, x):
         batch_size = x.size(0)
@@ -72,7 +71,7 @@ class SpectrogramTransformer(nn.Module):
         features = features.view(batch_size, -1, 128 * features.size(2))
         
         # Add positional encoding
-        features = features + self.pos_embedding
+        features = self.pos_encoder(features)
         
         # Apply transformer
         features = self.transformer(features)
@@ -87,3 +86,23 @@ class SpectrogramTransformer(nn.Module):
         logits = self.fc(features)
         
         return logits
+
+class PositionalEncoding(nn.Module):
+    def __init__(self, d_model, max_len=5000):
+        super().__init__()
+        
+        # Create positional encoding matrix
+        pe = torch.zeros(max_len, d_model)
+        position = torch.arange(0, max_len, dtype=torch.float).unsqueeze(1)
+        div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
+        
+        pe[:, 0::2] = torch.sin(position * div_term)
+        pe[:, 1::2] = torch.cos(position * div_term[:d_model//2])
+        
+        pe = pe.unsqueeze(0)
+        self.register_buffer('pe', pe)
+
+    def forward(self, x):
+        # x shape: (batch_size, seq_len, d_model)
+        seq_len = x.size(1)
+        return x + self.pe[:, :seq_len]
