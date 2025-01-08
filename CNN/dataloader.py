@@ -94,19 +94,22 @@ class AudioDataset(Dataset):
         return mel_masked_spec
 
     def specAugment(self, log_mel_spec):
+        
+        num_freq_bins, num_time_frames = log_mel_spec.shape
 
-        rand_num_frame_freq = np.random.randint(0, 5)
-        if rand_num_frame_freq > 0:
-            start_frame = np.random.randint(0, 79 - rand_num_frame_freq)
-            log_mel_spec[start_frame:start_frame + rand_num_frame_freq, :] = 0
+        freq_mask_size = int(0.2 * num_freq_bins)
+        time_mask_size = int(0.2 * num_time_frames)
 
-        rand_num_frame_time = np.random.randint(0, 5)
-        if rand_num_frame_time > 0:
-            start_frame = np.random.randint(0, 79 - rand_num_frame_time)
-            log_mel_spec[:, start_frame: start_frame + rand_num_frame_time] = 0
+        if freq_mask_size > 0:
+            start_freq = np.random.randint(0, num_freq_bins - freq_mask_size)
+            log_mel_spec[start_freq:start_freq + freq_mask_size, :] = 0
+
+        if time_mask_size > 0:
+            start_time = np.random.randint(0, num_time_frames - time_mask_size)
+            log_mel_spec[:, start_time:start_time + time_mask_size] = 0
 
         return log_mel_spec
-
+    
     def one_hot_encode(self, class_label):
         index = self.class_to_index[class_label]
         one_hot = torch.nn.functional.one_hot(torch.tensor(index), num_classes=len(self.class_labels))
