@@ -10,17 +10,34 @@ from torch.optim.lr_scheduler import ReduceLROnPlateau
 # Paths and configurations
 csv_path = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv"
 sample_rate = 16000
-batch_size = 32
+# Reduce batch size
+batch_size = 16  # Reduced from 32
 
 # Initialize datasets
 train_dataset = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation=True, split="train")
 test_dataset = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation=False, split="test")
 
-# Dataloaders
-train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=4)
-test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=4)
 
+# DataLoader with memory pinning
+train_loader = DataLoader(train_dataset, 
+                         batch_size=batch_size, 
+                         shuffle=True, 
+                         num_workers=4,
+                         pin_memory=True)  # Added pin_memory
+test_loader = DataLoader(test_dataset, 
+                        batch_size=batch_size, 
+                        shuffle=False, 
+                        num_workers=4,
+                        pin_memory=True)
 
+# Empty cache before training
+torch.cuda.empty_cache()
+
+# Optional: Set memory allocator settings
+import os
+os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'max_split_size_mb:512'
+
+# Training loop remains the same
 # Model, optimizer, and device setup
 input_dim = 188  # Mel frequency bins
 input_time = 186
