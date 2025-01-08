@@ -4,9 +4,11 @@ import torchaudio
 import torch
 import pandas as pd
 import numpy as np
+import os
 
 class AudioDataset(Dataset):
-    def __init__(self, csv_file, sample_rate=16000, augmentation=False, split="train", test_size=0.2, random_state=42):
+    def __init__(self, csv_file, sample_rate=16000, augmentation="specAugment", formant_dict="/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7/bandwidths.pth",\
+                  split="train", test_size=0.2, random_state=42):
         """
         :param csv_file: Path to the dataset CSV file.
         :param sample_rate: Target sample rate for audio.
@@ -36,20 +38,78 @@ class AudioDataset(Dataset):
 
         self.class_labels = sorted(self.df["accents"].unique())
         self.class_to_index = {label: idx for idx, label in enumerate(self.class_labels)}
+        self.formant_dict = formant_dict
+    
+    def time_to_frame(self, time, sample_rate, hop_length):
+        return int(time * sample_rate / hop_length)
+    
+    def hz_to_mel(self, freq):
+        return 2595 * np.log10(1 + freq / 700)
+
+    def mel_to_bin(self, mel, n_mels, sample_rate, f_min, f_max, n_fft, hop_length):
+        
+        #Convert Mel scale to the corresponding bin
+        mel_min = self.hz_to_mel(f_min)
+        f_max= sample_rate // 2
+        mel_max = self.hz_to_mel(f_max)
+        mel_bin = int((mel - mel_min) / (mel_max - mel_min) * n_mels)
+
+        return np.clip(mel_bin, 0, n_mels - 1)
+
+    def formantMask(self, log_mel_spec, file_path):
+
+        file_name, _ = os.path.splitext(os.path.basename(file_path))
+
+        if not(file_name in self.formant_dict.keys()):
+            return log_mel_spec
+        
+        mel_masked_spec = log_mel_spec.clone()
+        formants = self.formant_dict[file_name]
+        perc_masked = 0
+
+        for times, bandwidths in formants:
+
+            start_time, stop_time = times
+            start_frame = self.time_to_frame(start_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
+            stop_frame = self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
+
+            for name, bounds in bandwidths.items():
+
+                if len(bounds) == 2:
+                    
+                    lower_freq, upper_freq = bounds
+
+                    lower_mel = self.hz_to_mel(lower_freq)
+                    upper_mel = self.hz_to_mel(upper_freq)
+                    lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
+                    upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
+
+                    col_to_zero, row_to_zero = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].size()
+                    mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+                    perc_masked += col_to_zero*row_to_zero/34968
+
+                    if perc_masked > 0.2:
+                        break
+                    
+        return mel_masked_spec
 
     def specAugment(self, log_mel_spec):
-        rand_num_frame_freq = np.random.randint(0, 5)
-        if rand_num_frame_freq > 0:
-            start_frame = np.random.randint(0, 79 - rand_num_frame_freq)
-            log_mel_spec[start_frame:start_frame + rand_num_frame_freq, :] = 0
+        
+        num_freq_bins, num_time_frames = log_mel_spec.shape
 
-        rand_num_frame_time = np.random.randint(0, 5)
-        if rand_num_frame_time > 0:
-            start_frame = np.random.randint(0, 79 - rand_num_frame_time)
-            log_mel_spec[:, start_frame: start_frame + rand_num_frame_time] = 0
+        freq_mask_size = int(0.2 * num_freq_bins)
+        time_mask_size = int(0.2 * num_time_frames)
+
+        if freq_mask_size > 0:
+            start_freq = np.random.randint(0, num_freq_bins - freq_mask_size)
+            log_mel_spec[start_freq:start_freq + freq_mask_size, :] = 0
+
+        if time_mask_size > 0:
+            start_time = np.random.randint(0, num_time_frames - time_mask_size)
+            log_mel_spec[:, start_time:start_time + time_mask_size] = 0
 
         return log_mel_spec
-
+    
     def one_hot_encode(self, class_label):
         index = self.class_to_index[class_label]
         one_hot = torch.nn.functional.one_hot(torch.tensor(index), num_classes=len(self.class_labels))
@@ -62,8 +122,11 @@ class AudioDataset(Dataset):
         waveform = (waveform - waveform.mean())
 
         log_mel_spec = self.to_spec(waveform, sr)
-        if self.augmentation:
+
+        if self.augmentation == "specAugment":
             log_mel_spec = self.specAugment(log_mel_spec)
+        if self.augmentation == "formantMask":
+            log_mel_spec = self.formantMask(log_mel_spec, file_path)
 
         class_label = row["accents"]
         one_hot_label = self.one_hot_encode(class_label)
