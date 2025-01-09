@@ -39,7 +39,7 @@ class AudioDataset(Dataset):
 
         self.class_labels = sorted(self.df["accents"].unique())
         self.class_to_index = {label: idx for idx, label in enumerate(self.class_labels)}
-        self.formant_dict = formant_dict
+        self.formant_dict = torch.load(formant_dict)
         self.formants_masked = formants_masked
         self.percent_masked = percent_masked
     
