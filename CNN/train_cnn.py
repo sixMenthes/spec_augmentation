@@ -5,7 +5,8 @@ from torch.nn.functional import cross_entropy
 from model import SpectrogramTransformer
 from dataloader import AudioDataset
 from torch.optim.lr_scheduler import ReduceLROnPlateau
-
+import csv
+from datetime import datetime
 
 # Paths and configurations
 csv_path = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv"
@@ -91,6 +92,78 @@ def evaluate(model, loader, device):
             correct += (preds == labels.argmax(dim=1)).sum().item()
             total += labels.size(0)
     return correct / total
+def evaluate_with_logging(model, loader, test_indices, device, output_dir='evaluation_results'):
+    """
+    test_indices : numpy.ndarray or list
+        Original indices from train_test_split for mapping back to original dataset
+    """
+    model.eval()
+    correct, total = 0, 0
+    
+    # Create output directory if it doesn't exist
+    os.makedirs(output_dir, exist_ok=True)
+    
+    # Create filename with timestamp
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    output_file = os.path.join(output_dir, f'predictions_{timestamp}.csv')
+    
+    with torch.no_grad(), open(output_file, 'w', newline='') as f:
+        writer = csv.writer(f)
+        # Write header
+        writer.writerow(['Original_Dataset_Index', 'Sample_Index', 'Predicted_Class', 'True_Class', 'Correct_Prediction'])
+        
+        sample_idx = 0
+        for batch in loader:
+            inputs, labels = batch
+            inputs, labels = inputs.to(device), labels.to(device)
+            
+            # Get model predictions
+            outputs = model(inputs)
+            preds = torch.argmax(outputs, dim=1)
+            true_classes = torch.argmax(labels, dim=1)
+            
+            # Update accuracy metrics
+            batch_correct = (preds == true_classes)
+            correct += batch_correct.sum().item()
+            total += labels.size(0)
+            
+            # Log each prediction with original dataset index
+            for i in range(labels.size(0)):
+                writer.writerow([
+                    test_indices[sample_idx + i],  # Original dataset index
+                    sample_idx + i,                # Sequential index in test set
+                    preds[i].item(),
+                    true_classes[i].item(),
+                    batch_correct[i].item()
+                ])
+            
+            sample_idx += labels.size(0)
+    
+    accuracy = correct / total
+    print(f"Evaluation completed. Results saved to: {output_file}")
+    print(f"Overall accuracy: {accuracy:.4f}")
+    
+    return accuracy, output_file
+
+# Example usage:
+"""
+# When using sklearn's train_test_split:
+X_train, X_test, y_train, y_test, train_indices, test_indices = train_test_split(
+    X, y, 
+    train_size=0.8, 
+    random_state=42,
+    return_train=True  # This returns indices
+)
+
+# Then when evaluating:
+accuracy, log_file = evaluate_with_logging(
+    model=model,
+    loader=test_loader,
+    test_indices=test_indices,
+    device=device,
+    output_dir='model_evaluation_logs'
+)
+"""
 
 # Training script
 best_accuracy = 0.0
