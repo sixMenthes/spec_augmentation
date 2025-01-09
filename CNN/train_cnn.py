@@ -12,7 +12,7 @@ from datetime import datetime
 import os
 
 # Paths and configurations
-csv_path = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv"
+csv_path = "../undersampled_cvafri_mfa_10_10307.csv"
 sample_rate = 16000
 batch_size = 16
 
