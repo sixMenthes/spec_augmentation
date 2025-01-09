@@ -69,6 +69,8 @@ def train(model, loader, optimizer, device):
         inputs, labels = inputs.to(device), labels.to(device)
         
         optimizer.zero_grad()
+        if len(inputs.shape) == 5:
+            inputs = inputs.squeeze(1)
         outputs = model(inputs)
         loss = cross_entropy(outputs, labels.argmax(dim=1))
         
@@ -95,6 +97,8 @@ def evaluate(model, loader, device):
         for batch in loader:
             inputs, labels = batch
             inputs, labels = inputs.to(device), labels.to(device)
+            if len(inputs.shape) == 5:
+                inputs = inputs.squeeze(1)
             outputs = model(inputs)
             preds = torch.argmax(outputs, dim=1)
             correct += (preds == labels.argmax(dim=1)).sum().item()
@@ -221,7 +225,7 @@ def col_train():
     Testing procedure. From 0.2 to 0.5 masking, comparison between random masking and targeted masking. 
 
     """
-    masking = 0.2
+    masking = 0.1
 
     while masking <= 0.5:
 
@@ -230,14 +234,14 @@ def col_train():
         targt_f3f5 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f3", "f4", "f5"), percent_masked=masking, split="test")
 
         tests = {randt, targt_f1f2, targt_f3f5}
-
         for test in tests:
             accuracy, log_file = evaluate_with_logging(
             model=model,
-            loader=test_loader,
+            loader=test,
             test_indices=test_indices,
             device=device,
             output_file=f"{test}_0{int(masking*10)}.csv",
             output_dir='model_evaluation_logs'
             )
+        masking += 0.1
 
