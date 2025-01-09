@@ -72,7 +72,7 @@ class AudioDataset(Dataset):
 
         available_times = list(formants.keys())
 
-        while perc_masked < self.percent_masked:
+        while (perc_masked < self.percent_masked) or (available_times):
 
             random_time = random.choice(available_times)
             available_times.remove(random_time)
@@ -80,23 +80,25 @@ class AudioDataset(Dataset):
 
 
             start_time, stop_time = random_time
-            start_frame = self.time_to_frame(start_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
-            stop_frame = self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
 
-            for name, bounds in bandwidths.items():
+            if (start_time < 6):
+                start_frame = self.time_to_frame(start_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
+                stop_frame = (self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length']) if stop_time < 6 else 185)
 
-                if (len(bounds) == 2) and (name in self.formants_masked):
-                    
-                    lower_freq, upper_freq = bounds
+                for name, bounds in bandwidths.items():
 
-                    lower_mel = self.hz_to_mel(lower_freq)
-                    upper_mel = self.hz_to_mel(upper_freq)
-                    lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
-                    upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
+                    if (len(bounds) == 2) and (name in self.formants_masked):
+                        
+                        lower_freq, upper_freq = bounds
 
-                    col_to_zero, row_to_zero = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].size()
-                    mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
-                    perc_masked += col_to_zero*row_to_zero/34968
+                        lower_mel = self.hz_to_mel(lower_freq)
+                        upper_mel = self.hz_to_mel(upper_freq)
+                        lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
+                        upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
+
+                        col_to_zero, row_to_zero = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].size()
+                        mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+                        perc_masked += col_to_zero*row_to_zero/34968
 
                     
         return mel_masked_spec
