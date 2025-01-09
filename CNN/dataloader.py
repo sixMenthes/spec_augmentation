@@ -8,7 +8,7 @@ import os
 
 class AudioDataset(Dataset):
     def __init__(self, csv_file, sample_rate=16000, augmentation="specAugment", formant_dict="/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7/bandwidths.pth",\
-                  split="train", test_size=0.2, random_state=42):
+                  formants_masked=("f1", "f2"), percent_masked=0.2, split="train", test_size=0.2, random_state=42):
         """
         :param csv_file: Path to the dataset CSV file.
         :param sample_rate: Target sample rate for audio.
@@ -39,6 +39,8 @@ class AudioDataset(Dataset):
         self.class_labels = sorted(self.df["accents"].unique())
         self.class_to_index = {label: idx for idx, label in enumerate(self.class_labels)}
         self.formant_dict = formant_dict
+        self.formants_masked = formants_masked
+        self.percent_masked = percent_masked
     
     def time_to_frame(self, time, sample_rate, hop_length):
         return int(time * sample_rate / hop_length)
@@ -75,7 +77,7 @@ class AudioDataset(Dataset):
 
             for name, bounds in bandwidths.items():
 
-                if len(bounds) == 2:
+                if (len(bounds) == 2) and (name in self.formants_masked):
                     
                     lower_freq, upper_freq = bounds
 
@@ -88,17 +90,17 @@ class AudioDataset(Dataset):
                     mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
                     perc_masked += col_to_zero*row_to_zero/34968
 
-                    if perc_masked > 0.2:
+                    if perc_masked > self.percent_masked:
                         break
                     
         return mel_masked_spec
 
     def specAugment(self, log_mel_spec):
-        
+
         num_freq_bins, num_time_frames = log_mel_spec.shape
 
-        freq_mask_size = int(0.2 * num_freq_bins)
-        time_mask_size = int(0.2 * num_time_frames)
+        freq_mask_size = int(self.percent_masked * num_freq_bins)
+        time_mask_size = int(self.percent_masked * num_time_frames)
 
         if freq_mask_size > 0:
             start_freq = np.random.randint(0, num_freq_bins - freq_mask_size)
