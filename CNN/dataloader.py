@@ -6,17 +6,22 @@ import pandas as pd
 import numpy as np
 import os
 import random
-
 class AudioDataset(Dataset):
-    def __init__(self, csv_file, sample_rate=16000, augmentation="specAugment", formant_dict="/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7/bandwidths.pth",\
-                  formants_masked=("f1", "f2"), percent_masked=0.2, split="train", test_size=0.2, random_state=42):
+    def __init__(self, csv_file, sample_rate=16000, augmentation="specAugment",
+                 formant_dict="/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7/bandwidths.pth",
+                 formants_masked=("f1", "f2"), percent_masked=0.2, split="train", 
+                 test_size=0.2, random_state=42, test_indices=None):
         """
         :param csv_file: Path to the dataset CSV file.
         :param sample_rate: Target sample rate for audio.
-        :param augmentation: Whether to apply data augmentation.
+        :param augmentation: Data augmentation method to use.
+        :param formant_dict: Path to the formant dictionary file.
+        :param formants_masked: List of formants to be masked.
+        :param percent_masked: Percentage of the spectrogram to mask.
         :param split: "train" or "test", determines which split to use.
         :param test_size: Fraction of the data to use for testing.
         :param random_state: Seed for reproducibility in train-test split.
+        :param test_indices: Optional list of indices for the test set.
         """
         self.sample_rate = sample_rate
         self.augmentation = augmentation
@@ -31,10 +36,20 @@ class AudioDataset(Dataset):
         self.mel_transform = torchaudio.transforms.MelSpectrogram(**self.mel_config)
         self.amplitude_to_db = torchaudio.transforms.AmplitudeToDB(stype='power')
 
-        # Load and split the dataset
+        # Load the dataset
         df = pd.read_csv(csv_file)
-        train_df, test_df = train_test_split(df, test_size=test_size, random_state=random_state, stratify=df["accents"])
-
+        
+        if test_indices is not None:
+            # Split based on provided test indices
+            train_indices = [i for i in range(len(df)) if i not in test_indices]
+            train_df = df.iloc[train_indices]
+            test_df = df.iloc[test_indices]
+        else:
+            # Perform a train-test split if no test_indices are provided
+            train_df, test_df = train_test_split(df, test_size=test_size, 
+                                                 random_state=random_state, 
+                                                 stratify=df["accents"])
+        
         self.df = train_df if self.split == "train" else test_df
 
         self.class_labels = sorted(self.df["accents"].unique())
@@ -42,6 +57,7 @@ class AudioDataset(Dataset):
         self.formant_dict = torch.load(formant_dict)
         self.formants_masked = formants_masked
         self.percent_masked = percent_masked
+
     
     def time_to_frame(self, time, sample_rate, hop_length):
         return int(time * sample_rate / hop_length)
@@ -139,7 +155,7 @@ class AudioDataset(Dataset):
             log_mel_spec = self.formantMask(log_mel_spec, file_path)
 
         # Add channel dimension and set requires_grad
-        log_mel_spec = log_mel_spec.unsqueeze(0).requires_grad_(True)
+        log_mel_spec = log_mel_spec.unsqueeze(0)
 
         class_label = row["accents"]
         one_hot_label = self.one_hot_encode(class_label)

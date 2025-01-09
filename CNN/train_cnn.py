@@ -1,3 +1,5 @@
+from sklearn.model_selection import train_test_split
+import pandas as pd
 import torch
 from torch.utils.data import DataLoader
 from torch.optim import Adam
@@ -7,38 +9,44 @@ from dataloader import AudioDataset
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 import csv
 from datetime import datetime
+import os
 
 # Paths and configurations
 csv_path = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/dataset_without_nigerian.csv"
 sample_rate = 16000
-# Reduce batch size
-batch_size = 16  # Reduced from 32
+batch_size = 16
 
-# Initialize datasets
-train_dataset = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation=True, split="train")
-test_dataset = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation=False, split="test")
+# Load dataset for splitting
+df = pd.read_csv(csv_path)
+labels = df["accents"]  # Adjust column name if necessary
 
+# Generate train-test split and indices
+train_indices, test_indices = train_test_split(
+    range(len(df)), test_size=0.2, random_state=42, stratify=labels
+)
+
+# Initialize datasets with explicit indices
+train_dataset = AudioDataset(
+    csv_file=csv_path, sample_rate=sample_rate, augmentation=True, split="train", test_indices=test_indices
+)
+test_dataset = AudioDataset(
+    csv_file=csv_path, sample_rate=sample_rate, augmentation=False, split="test", test_indices=test_indices
+)
 
 # DataLoader with memory pinning
-train_loader = DataLoader(train_dataset, 
-                         batch_size=batch_size, 
-                         shuffle=True, 
-                         num_workers=4,
-                         pin_memory=True)  # Added pin_memory
-test_loader = DataLoader(test_dataset, 
-                        batch_size=batch_size, 
-                        shuffle=False, 
-                        num_workers=4,
-                        pin_memory=True)
+train_loader = DataLoader(
+    train_dataset, batch_size=batch_size, shuffle=True, num_workers=4, pin_memory=True
+)
+test_loader = DataLoader(
+    test_dataset, batch_size=batch_size, shuffle=False, num_workers=4, pin_memory=True
+)
 
 # Empty cache before training
 torch.cuda.empty_cache()
 
-# Optional: Set memory allocator settings
-import os
-os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'max_split_size_mb:512'
+# Set memory allocator settings
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "max_split_size_mb:512"
 
-# Training loop remains the same
 # Model, optimizer, and device setup
 input_dim = 188  # Mel frequency bins
 input_time = 186
@@ -47,7 +55,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 model = SpectrogramTransformer(input_dim, input_time, num_classes).to(device)
 optimizer = Adam(model.parameters(), lr=1e-3)
-scheduler = ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=3, verbose=True)
+scheduler = ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=3, verbose=True)
 
 # Training loop
 def train(model, loader, optimizer, device):
@@ -165,30 +173,43 @@ accuracy, log_file = evaluate_with_logging(
 )
 """
 
-# Training script
+
+# Training script with early stopping
 best_accuracy = 0.0
 patience = 0
-max_patience = 10  # Early stopping patience
+max_patience = 10
+log_file = f"training_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
 
-for epoch in range(25):  # Increased epochs
+for epoch in range(25):
     train_loss, train_acc = train(model, train_loader, optimizer, device)
     test_accuracy = evaluate(model, test_loader, device)
     
-    # Scheduler step based on validation accuracy
     scheduler.step(test_accuracy)
     
-    # Early stopping
+    log_message = f"Epoch {epoch+1}: Loss = {train_loss:.4f}, Train Acc = {train_acc:.4f}, Test Accuracy = {test_accuracy:.4f}\n"
+    print(log_message, end="")
+    
+    with open(log_file, "a") as f:
+        f.write(log_message)
+    
     if test_accuracy > best_accuracy:
         best_accuracy = test_accuracy
         patience = 0
-        # Save best model
-        torch.save(model.state_dict(), 'best_model.pth')
+        torch.save(model.state_dict(), "best_model.pth")
+        with open(log_file, "a") as f:
+            f.write(f"New best model saved with accuracy: {test_accuracy:.4f}\n")
     else:
         patience += 1
     
-    print(f"Epoch {epoch+1}: Loss = {train_loss:.4f}, Train Acc = {train_acc:.4f}, Test Accuracy = {test_accuracy:.4f}")
-    
     if patience >= max_patience:
-        print("Early stopping triggered")
+        with open(log_file, "a") as f:
+            f.write("Early stopping triggered\n")
         break
 
+accuracy, log_file = evaluate_with_logging(
+    model=model,
+    loader=test_loader,
+    test_indices=test_indices,
+    device=device,
+    output_dir="model_evaluation_logs",
+)
