@@ -5,6 +5,7 @@ import torch
 import pandas as pd
 import numpy as np
 import os
+import random
 
 class AudioDataset(Dataset):
     def __init__(self, csv_file, sample_rate=16000, augmentation="specAugment", formant_dict="/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7/bandwidths.pth",\
@@ -69,9 +70,16 @@ class AudioDataset(Dataset):
         formants = self.formant_dict[file_name]
         perc_masked = 0
 
-        for times, bandwidths in formants:
+        available_times = list(formants.keys())
 
-            start_time, stop_time = times
+        while perc_masked < self.percent_masked:
+
+            random_time = random.choice(available_times)
+            available_times.remove(random_time)
+            bandwidths = formants[random_time]
+
+
+            start_time, stop_time = random_time
             start_frame = self.time_to_frame(start_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
             stop_frame = self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
 
@@ -90,8 +98,6 @@ class AudioDataset(Dataset):
                     mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
                     perc_masked += col_to_zero*row_to_zero/34968
 
-                    if perc_masked > self.percent_masked:
-                        break
                     
         return mel_masked_spec
 
