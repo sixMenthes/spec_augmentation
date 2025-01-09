@@ -125,6 +125,8 @@ def evaluate_with_logging(model, loader, test_indices, device, output_file='rand
         sample_idx = 0
         for batch in loader:
             inputs, labels = batch
+            if len(inputs.shape) == 5:
+                inputs = inputs.squeeze(1)
             inputs, labels = inputs.to(device), labels.to(device)
 
             # Get model predictions
@@ -182,60 +184,60 @@ accuracy, log_file = evaluate_with_logging(
 )
 """
 
+def col_train():
+    # Training script with early stopping
+    best_accuracy = 0.0
+    patience = 0
+    max_patience = 10
+    log_file = f"training_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
 
-# Training script with early stopping
-best_accuracy = 0.0
-patience = 0
-max_patience = 10
-log_file = f"training_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
-
-for epoch in range(25):
-    train_loss, train_acc = train(model, train_loader, optimizer, device)
-    test_accuracy = evaluate(model, test_loader, device)
-    
-    scheduler.step(test_accuracy)
-    
-    log_message = f"Epoch {epoch+1}: Loss = {train_loss:.4f}, Train Acc = {train_acc:.4f}, Test Accuracy = {test_accuracy:.4f}\n"
-    print(log_message, end="")
-    
-    with open(log_file, "a") as f:
-        f.write(log_message)
-    
-    if test_accuracy > best_accuracy:
-        best_accuracy = test_accuracy
-        patience = 0
-        torch.save(model.state_dict(), "best_model.pth")
+    for epoch in range(25):
+        train_loss, train_acc = train(model, train_loader, optimizer, device)
+        test_accuracy = evaluate(model, test_loader, device)
+        
+        scheduler.step(test_accuracy)
+        
+        log_message = f"Epoch {epoch+1}: Loss = {train_loss:.4f}, Train Acc = {train_acc:.4f}, Test Accuracy = {test_accuracy:.4f}\n"
+        print(log_message, end="")
+        
         with open(log_file, "a") as f:
-            f.write(f"New best model saved with accuracy: {test_accuracy:.4f}\n")
-    else:
-        patience += 1
-    
-    if patience >= max_patience:
-        with open(log_file, "a") as f:
-            f.write("Early stopping triggered\n")
-        break
+            f.write(log_message)
+        
+        if test_accuracy > best_accuracy:
+            best_accuracy = test_accuracy
+            patience = 0
+            torch.save(model.state_dict(), "best_model.pth")
+            with open(log_file, "a") as f:
+                f.write(f"New best model saved with accuracy: {test_accuracy:.4f}\n")
+        else:
+            patience += 1
+        
+        if patience >= max_patience:
+            with open(log_file, "a") as f:
+                f.write("Early stopping triggered\n")
+            break
 
-"""
-Testing procedure. From 0.2 to 0.5 masking, comparison between random masking and targeted masking. 
+    """
+    Testing procedure. From 0.2 to 0.5 masking, comparison between random masking and targeted masking. 
 
-"""
-masking = 0.2
+    """
+    masking = 0.2
 
-while masking <= 0.5:
+    while masking <= 0.5:
 
-    randt = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="specAugment", percent_masked=masking, split="test"),
-    targt_f1f2 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f1", "f2"), percent_masked=masking, split="test"),
-    targt_f3f5 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f3", "f4", "f5"), percent_masked=masking, split="test")
+        randt = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="specAugment", percent_masked=masking, split="test"),
+        targt_f1f2 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f1", "f2"), percent_masked=masking, split="test"),
+        targt_f3f5 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f3", "f4", "f5"), percent_masked=masking, split="test")
 
-    tests = {randt, targt_f1f2, targt_f3f5}
+        tests = {randt, targt_f1f2, targt_f3f5}
 
-    for test in tests:
-        accuracy, log_file = evaluate_with_logging(
-        model=model,
-        loader=test_loader,
-        test_indices=test_indices,
-        device=device,
-        output_file=f"{test}_0{int(masking*10)}.csv",
-        output_dir='model_evaluation_logs'
-        )
+        for test in tests:
+            accuracy, log_file = evaluate_with_logging(
+            model=model,
+            loader=test_loader,
+            test_indices=test_indices,
+            device=device,
+            output_file=f"{test}_0{int(masking*10)}.csv",
+            output_dir='model_evaluation_logs'
+            )
 
