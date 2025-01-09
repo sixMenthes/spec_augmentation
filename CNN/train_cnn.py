@@ -92,7 +92,8 @@ def evaluate(model, loader, device):
             correct += (preds == labels.argmax(dim=1)).sum().item()
             total += labels.size(0)
     return correct / total
-def evaluate_with_logging(model, loader, test_indices, device, output_dir='evaluation_results'):
+
+def evaluate_with_logging(model, loader, test_indices, device, output_file= 'random_02.csv', output_dir='evaluation_results'):
     """
     test_indices : numpy.ndarray or list
         Original indices from train_test_split for mapping back to original dataset
@@ -105,7 +106,7 @@ def evaluate_with_logging(model, loader, test_indices, device, output_dir='evalu
     
     # Create filename with timestamp
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    output_file = os.path.join(output_dir, f'predictions_{timestamp}.csv')
+    output_file = os.path.join(output_dir, output_file)
     
     with torch.no_grad(), open(output_file, 'w', newline='') as f:
         writer = csv.writer(f)
@@ -191,4 +192,29 @@ for epoch in range(25):  # Increased epochs
     if patience >= max_patience:
         print("Early stopping triggered")
         break
+
+"""
+Testing procedure. From 0.2 to 0.5 masking, comparison between random masking and targeted masking. 
+
+"""
+test_indices = "placeholder"
+masking = 0.2
+
+while masking <= 0.5:
+
+    randt = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="specAugment", percent_masked=masking, split="test"),
+    targt_f1f2 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f1", "f2"), percent_masked=masking, split="test"),
+    targt_f3f5 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f3", "f4", "f5"), percent_masked=masking, split="test")
+
+    tests = {randt, targt_f1f2, targt_f3f5}
+
+    for test in tests:
+        accuracy, log_file = evaluate_with_logging(
+        model=model,
+        loader=test_loader,
+        test_indices=test_indices,
+        device=device,
+        output_file=f"{test}_0{int(masking*10)}.csv",
+        output_dir='model_evaluation_logs'
+        )
 
