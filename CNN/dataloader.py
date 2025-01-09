@@ -130,6 +130,9 @@ class AudioDataset(Dataset):
         if self.augmentation == "formantMask":
             log_mel_spec = self.formantMask(log_mel_spec, file_path)
 
+        # Add channel dimension and set requires_grad
+        log_mel_spec = log_mel_spec.unsqueeze(0).requires_grad_(True)
+
         class_label = row["accents"]
         one_hot_label = self.one_hot_encode(class_label)
         return log_mel_spec, one_hot_label
