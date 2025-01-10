@@ -31,7 +31,9 @@ class AudioDataset(Dataset):
             'sample_rate': self.sample_rate,
             'n_fft': 1024,
             'hop_length': 512,
-            'n_mels': 188
+            'n_mels': 188,
+            'f_min': 0,  
+            'f_max': self.sample_rate // 2 
         }
         self.mel_transform = torchaudio.transforms.MelSpectrogram(**self.mel_config)
         self.amplitude_to_db = torchaudio.transforms.AmplitudeToDB(stype='power')

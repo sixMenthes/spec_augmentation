@@ -225,23 +225,64 @@ def col_train():
     Testing procedure. From 0.2 to 0.5 masking, comparison between random masking and targeted masking. 
 
     """
-    masking = 0.1
+masking = 0.1
+while masking <= 0.5:
+    # Remove the trailing commas to avoid creating tuples
+    randt = AudioDataset(
+        csv_file=csv_path, 
+        sample_rate=sample_rate, 
+        augmentation="specAugment", 
+        percent_masked=masking, 
+        split="test",
+        test_indices=test_indices  # Don't forget to pass test_indices
+    )
+    
+    targt_f1f2 = AudioDataset(
+        csv_file=csv_path, 
+        sample_rate=sample_rate, 
+        augmentation="formantMask",
+        formants_masked=("f1", "f2"), 
+        percent_masked=masking, 
+        split="test",
+        test_indices=test_indices
+    )
+    
+    targt_f3f5 = AudioDataset(
+        csv_file=csv_path, 
+        sample_rate=sample_rate, 
+        augmentation="formantMask",
+        formants_masked=("f3", "f4", "f5"), 
+        percent_masked=masking, 
+        split="test",
+        test_indices=test_indices
+    )
 
-    while masking <= 0.5:
+    # Create a dictionary of datasets with their names
+    tests = {
+        "random": randt,
+        "f1f2": targt_f1f2,
+        "f3f5": targt_f3f5
+    }
 
-        randt = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="specAugment", percent_masked=masking, split="test"),
-        targt_f1f2 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f1", "f2"), percent_masked=masking, split="test"),
-        targt_f3f5 = AudioDataset(csv_file=csv_path, sample_rate=sample_rate, augmentation="formantMask",formants_masked=("f3", "f4", "f5"), percent_masked=masking, split="test")
-
-        tests = {randt, targt_f1f2, targt_f3f5}
-        for test in tests:
-            accuracy, log_file = evaluate_with_logging(
+    # Iterate through the tests with their names
+    for test_name, dataset in tests.items():
+        # Create a proper DataLoader for each test dataset
+        test_loader = DataLoader(
+            dataset, 
+            batch_size=batch_size, 
+            shuffle=False, 
+            num_workers=4, 
+            pin_memory=True
+        )
+        
+        accuracy, log_file, acc_file = evaluate_with_logging(
             model=model,
-            loader=test,
+            loader=test_loader,
             test_indices=test_indices,
             device=device,
-            output_file=f"{test}_0{int(masking*10)}.csv",
+            output_file=f"{test_name}_0{int(masking*10)}.csv",
             output_dir='model_evaluation_logs'
-            )
-        masking += 0.1
+        )
+        
+    masking += 0.1
 
