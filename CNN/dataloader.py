@@ -42,12 +42,10 @@ class AudioDataset(Dataset):
         df = pd.read_csv(csv_file)
         
         if test_indices is not None:
-            # Split based on provided test indices
             train_indices = [i for i in range(len(df)) if i not in test_indices]
             train_df = df.iloc[train_indices]
             test_df = df.iloc[test_indices]
         else:
-            # Perform a train-test split if no test_indices are provided
             train_df, test_df = train_test_split(df, test_size=test_size, 
                                                  random_state=random_state, 
                                                  stratify=df["accents"])
@@ -60,22 +58,37 @@ class AudioDataset(Dataset):
         self.formants_masked = formants_masked
         self.percent_masked = percent_masked
 
-    
     def time_to_frame(self, time, sample_rate, hop_length):
         return int(time * sample_rate / hop_length)
     
     def hz_to_mel(self, freq):
-        return 2595 * np.log10(1 + freq / 700)
+        try:
+            # Check for negative or zero frequency
+            if freq <= 0:
+                return 0
+            return 2595 * np.log10(1 + freq / 700)
+        except:
+            # Return 0 for any problematic values
+            return 0
 
     def mel_to_bin(self, mel, n_mels, sample_rate, f_min, f_max, n_fft, hop_length):
-        
-        #Convert Mel scale to the corresponding bin
-        mel_min = self.hz_to_mel(f_min)
-        f_max= sample_rate // 2
-        mel_max = self.hz_to_mel(f_max)
-        mel_bin = int((mel - mel_min) / (mel_max - mel_min) * n_mels)
-
-        return np.clip(mel_bin, 0, n_mels - 1)
+        try:
+            mel_min = self.hz_to_mel(f_min)
+            f_max = sample_rate // 2
+            mel_max = self.hz_to_mel(f_max)
+            
+            # Check for invalid values
+            if np.isnan(mel) or np.isnan(mel_min) or np.isnan(mel_max):
+                return 0
+                
+            if (mel_max - mel_min) == 0:
+                return 0
+                
+            mel_bin = int((mel - mel_min) / (mel_max - mel_min) * n_mels)
+            return np.clip(mel_bin, 0, n_mels - 1)
+        except:
+            # Return 0 for any problematic values
+            return 0
 
     def formantMask(self, log_mel_spec, file_path):
         file_name, _ = os.path.splitext(os.path.basename(file_path))
@@ -101,29 +114,41 @@ class AudioDataset(Dataset):
                 stop_frame = (self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length']) if stop_time < 6 else 185)
 
                 for name, bounds in bandwidths.items():
-                    if (len(bounds) == 2) and (name in self.formants_masked):
-                        lower_freq, upper_freq = bounds
+                    try:
+                        if (len(bounds) == 2) and (name in self.formants_masked):
+                            lower_freq, upper_freq = bounds
 
-                        lower_mel = self.hz_to_mel(lower_freq)
-                        upper_mel = self.hz_to_mel(upper_freq)
-                        lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
-                        upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
+                            # Skip invalid frequency values
+                            if lower_freq <= 0 or upper_freq <= 0:
+                                continue
 
-                        # Handle 3D tensor
-                        if len(mel_masked_spec.shape) == 3:
-                            slice_shape = mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame].shape
-                            col_to_zero = slice_shape[1]  # frequency dimension
-                            row_to_zero = slice_shape[2]  # time dimension
-                            mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame] = 0
-                        else:
-                            slice_shape = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].shape
-                            col_to_zero = slice_shape[0]
-                            row_to_zero = slice_shape[1]
-                            mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+                            lower_mel = self.hz_to_mel(lower_freq)
+                            upper_mel = self.hz_to_mel(upper_freq)
+                            
+                            # Skip if mel values are invalid
+                            if np.isnan(lower_mel) or np.isnan(upper_mel):
+                                continue
+                                
+                            lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
+                            upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
 
-                        perc_masked += col_to_zero*row_to_zero/34968
+                            if len(mel_masked_spec.shape) == 3:
+                                slice_shape = mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame].shape
+                                col_to_zero = slice_shape[1]
+                                row_to_zero = slice_shape[2]
+                                mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame] = 0
+                            else:
+                                slice_shape = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].shape
+                                col_to_zero = slice_shape[0]
+                                row_to_zero = slice_shape[1]
+                                mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+
+                            perc_masked += col_to_zero*row_to_zero/34968
+                    except:
+                        continue
 
         return mel_masked_spec
+
 
     def specAugment(self, log_mel_spec):
         # Get the last two dimensions if tensor has more than 2 dimensions
