@@ -122,19 +122,24 @@ class AudioDataset(Dataset):
         return mel_masked_spec
 
     def specAugment(self, log_mel_spec):
-
-        num_freq_bins, num_time_frames = log_mel_spec.shape
+        print(f"Input tensor shape: {log_mel_spec.shape}") 
+        # Get the last two dimensions if tensor has more than 2 dimensions
+        if len(log_mel_spec.shape) > 2:
+            num_freq_bins = log_mel_spec.shape[-2]
+            num_time_frames = log_mel_spec.shape[-1]
+        else:
+            num_freq_bins, num_time_frames = log_mel_spec.shape
 
         freq_mask_size = int(self.percent_masked * num_freq_bins)
         time_mask_size = int(self.percent_masked * num_time_frames)
 
         if freq_mask_size > 0:
             start_freq = np.random.randint(0, num_freq_bins - freq_mask_size)
-            log_mel_spec[start_freq:start_freq + freq_mask_size, :] = 0
+            log_mel_spec[..., start_freq:start_freq + freq_mask_size, :] = 0
 
         if time_mask_size > 0:
             start_time = np.random.randint(0, num_time_frames - time_mask_size)
-            log_mel_spec[:, start_time:start_time + time_mask_size] = 0
+            log_mel_spec[..., :, start_time:start_time + time_mask_size] = 0
 
         return log_mel_spec
     
