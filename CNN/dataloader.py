@@ -78,7 +78,6 @@ class AudioDataset(Dataset):
         return np.clip(mel_bin, 0, n_mels - 1)
 
     def formantMask(self, log_mel_spec, file_path):
-
         file_name, _ = os.path.splitext(os.path.basename(file_path))
 
         if not(file_name in self.formant_dict.keys()):
@@ -90,12 +89,10 @@ class AudioDataset(Dataset):
 
         available_times = list(formants.keys())
 
-        while (perc_masked < self.percent_masked) or (available_times):
-
+        while (perc_masked < self.percent_masked) and available_times:
             random_time = random.choice(available_times)
             available_times.remove(random_time)
             bandwidths = formants[random_time]
-
 
             start_time, stop_time = random_time
 
@@ -104,9 +101,7 @@ class AudioDataset(Dataset):
                 stop_frame = (self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length']) if stop_time < 6 else 185)
 
                 for name, bounds in bandwidths.items():
-
                     if (len(bounds) == 2) and (name in self.formants_masked):
-                        
                         lower_freq, upper_freq = bounds
 
                         lower_mel = self.hz_to_mel(lower_freq)
@@ -114,15 +109,23 @@ class AudioDataset(Dataset):
                         lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
                         upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
 
-                        col_to_zero, row_to_zero = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].size()
-                        mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+                        # Handle 3D tensor
+                        if len(mel_masked_spec.shape) == 3:
+                            slice_shape = mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame].shape
+                            col_to_zero = slice_shape[1]  # frequency dimension
+                            row_to_zero = slice_shape[2]  # time dimension
+                            mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame] = 0
+                        else:
+                            slice_shape = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].shape
+                            col_to_zero = slice_shape[0]
+                            row_to_zero = slice_shape[1]
+                            mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+
                         perc_masked += col_to_zero*row_to_zero/34968
 
-                    
         return mel_masked_spec
 
     def specAugment(self, log_mel_spec):
-        print(f"Input tensor shape: {log_mel_spec.shape}") 
         # Get the last two dimensions if tensor has more than 2 dimensions
         if len(log_mel_spec.shape) > 2:
             num_freq_bins = log_mel_spec.shape[-2]
