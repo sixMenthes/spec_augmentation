@@ -91,63 +91,71 @@ class AudioDataset(Dataset):
             return 0
 
     def formantMask(self, log_mel_spec, file_path):
-        file_name, _ = os.path.splitext(os.path.basename(file_path))
+        try:
+            file_name, _ = os.path.splitext(os.path.basename(file_path))
+            
+            if not(file_name in self.formant_dict.keys()):
+                print(f"Warning: File {file_name} not found in formant dictionary. Falling back to random masking.")
+                # Use specAugment-like masking as fallback
+                return self.specAugment(log_mel_spec)
+            
+            mel_masked_spec = log_mel_spec.clone()
+            formants = self.formant_dict[file_name]
+            perc_masked = 0
 
-        if not(file_name in self.formant_dict.keys()):
-            return log_mel_spec
-        
-        mel_masked_spec = log_mel_spec.clone()
-        formants = self.formant_dict[file_name]
-        perc_masked = 0
+            available_times = list(formants.keys())
 
-        available_times = list(formants.keys())
+            while (perc_masked < self.percent_masked) and available_times:
+                random_time = random.choice(available_times)
+                available_times.remove(random_time)
+                bandwidths = formants[random_time]
 
-        while (perc_masked < self.percent_masked) and available_times:
-            random_time = random.choice(available_times)
-            available_times.remove(random_time)
-            bandwidths = formants[random_time]
+                start_time, stop_time = random_time
 
-            start_time, stop_time = random_time
+                if (start_time < 6):
+                    start_frame = self.time_to_frame(start_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
+                    stop_frame = (self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length']) if stop_time < 6 else 185)
 
-            if (start_time < 6):
-                start_frame = self.time_to_frame(start_time, self.mel_config['sample_rate'], self.mel_config['hop_length'])
-                stop_frame = (self.time_to_frame(stop_time, self.mel_config['sample_rate'], self.mel_config['hop_length']) if stop_time < 6 else 185)
+                    for name, bounds in bandwidths.items():
+                        try:
+                            if (len(bounds) == 2) and (name in self.formants_masked):
+                                lower_freq, upper_freq = bounds
 
-                for name, bounds in bandwidths.items():
-                    try:
-                        if (len(bounds) == 2) and (name in self.formants_masked):
-                            lower_freq, upper_freq = bounds
+                                # Skip invalid frequency values
+                                if lower_freq <= 0 or upper_freq <= 0:
+                                    continue
 
-                            # Skip invalid frequency values
-                            if lower_freq <= 0 or upper_freq <= 0:
-                                continue
-
-                            lower_mel = self.hz_to_mel(lower_freq)
-                            upper_mel = self.hz_to_mel(upper_freq)
-                            
-                            # Skip if mel values are invalid
-                            if np.isnan(lower_mel) or np.isnan(upper_mel):
-                                continue
+                                lower_mel = self.hz_to_mel(lower_freq)
+                                upper_mel = self.hz_to_mel(upper_freq)
                                 
-                            lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
-                            upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
+                                # Skip if mel values are invalid
+                                if np.isnan(lower_mel) or np.isnan(upper_mel):
+                                    continue
+                                    
+                                lower_bin = self.mel_to_bin(lower_mel, **self.mel_config)
+                                upper_bin = self.mel_to_bin(upper_mel, **self.mel_config)
 
-                            if len(mel_masked_spec.shape) == 3:
-                                slice_shape = mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame].shape
-                                col_to_zero = slice_shape[1]
-                                row_to_zero = slice_shape[2]
-                                mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame] = 0
-                            else:
-                                slice_shape = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].shape
-                                col_to_zero = slice_shape[0]
-                                row_to_zero = slice_shape[1]
-                                mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
+                                if len(mel_masked_spec.shape) == 3:
+                                    slice_shape = mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame].shape
+                                    col_to_zero = slice_shape[1]
+                                    row_to_zero = slice_shape[2]
+                                    mel_masked_spec[:, lower_bin:upper_bin, start_frame:stop_frame] = 0
+                                else:
+                                    slice_shape = mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame].shape
+                                    col_to_zero = slice_shape[0]
+                                    row_to_zero = slice_shape[1]
+                                    mel_masked_spec[lower_bin:upper_bin, start_frame:stop_frame] = 0
 
-                            perc_masked += col_to_zero*row_to_zero/34968
-                    except:
-                        continue
+                                perc_masked += col_to_zero*row_to_zero/34968
+                        except:
+                            continue
 
-        return mel_masked_spec
+            return mel_masked_spec
+        
+        except Exception as e:
+            print(f"Error in formantMask for file {file_path}: {str(e)}")
+            # Fallback to specAugment-like masking in case of any error
+            return self.specAugment(log_mel_spec)
 
 
     def specAugment(self, log_mel_spec):
