@@ -11,9 +11,6 @@ import pandas as pd
 IMO the best is to iterate over the csv with the audio paths and check for the TextGrid files on a separate folder. 
 Examples of entries in the csv:
 path,client_id,sentence,sentence_id,age,gender,up_votes,down_votes,duration[ms],format,country,accents_original,accents
-/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/MFA_DATA/Australia/7963691c43c8cc498c58f117527522bf772c76c38530570bc55ef04834f67fb7a9227bd0fa1f13e64e8de1cde6594f3501e172ab86559697c08726cac26f4c6f/common_voice_en_18699249.wav,7963691c43c8cc498c58f117527522bf772c76c38530570bc55ef04834f67fb7a9227bd0fa1f13e64e8de1cde6594f3501e172ab86559697c08726cac26f4c6f,São Tomé is optimistic that significant petroleum discoveries under the exploration licence are forthcoming.,013091b96add8411e36e51238d5d7bd5e0670505ed05d8fa68d23b1885be73cb,teens,,2.0,1.0,9096.0,.mp3,,,Australia
-Path to a textgrid file := root_dir/accents/client_id/file_name.TextGrid
-/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/mfa_test_output/United_States/fd87da017455f8044a6287781f06dada804dabd57e0da123097dcd0ada08ee9d44a10a69239cfdedaeb0e08c23d6b35a868af30ed57db5619e8ad9457f348cd0/files
 """
 
 # Setup logging
@@ -236,8 +233,8 @@ def main(audio_csv_path, tg_dir, output_dir):
 
 
 if __name__ == "__main__":
-    audio_csv = "/home/mleonard/definite_csv/test_undersampled_cvafri_mfa_10_10307.csv"  # Replace with actual directory
-    textgrid_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan6/mfa_alignment" # Replace with actual directory
-    output_dir = "/srv/storage/idmctallab@storage1.nancy.grid5000.fr/guess_datasets/jan7test/"  # Replace with actual directory
+    audio_csv = "path/to/audio/csv"
+    textgrid_dir = "path/to/directory/w/alignments" 
+    output_dir = "path/to/output"  
 
     main(audio_csv, textgrid_dir, output_dir)
